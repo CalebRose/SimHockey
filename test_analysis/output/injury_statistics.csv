@@ -1,0 +1,19 @@
+Category,Metric,Value,Count,Percentage
+Overall,Total Games Analyzed,37.0,,
+Overall,Total Injuries,7.0,,
+Overall,Average Injuries Per Game,0.189,,
+Overall,Games Per Injury,5.29,,
+Overall,Games With Injuries,7.0,,
+Overall,Games Without Injuries,30.0,,
+Overall,Percentage of Games With Injuries,18.9,,18.9%
+Injuries Per Game Distribution,0 injuries per game,30.0,30 games,81.1%
+Injuries Per Game Distribution,1 injuries per game,7.0,7 games,18.9%
+Injuries By Type,Hip Pointer,3.0,3,42.9%
+Injuries By Type,Ankle Sprain,1.0,1,14.3%
+Injuries By Type,Broken Hand,1.0,1,14.3%
+Injuries By Type,Broken Wrist,1.0,1,14.3%
+Injuries By Type,Concussion,1.0,1,14.3%
+Injuries By Severity,Minor,4.0,4,57.1%
+Injuries By Severity,Severe,3.0,3,42.9%
+Injuries By Position,D,5.0,5,71.4%
+Injuries By Position,F,2.0,2,28.6%

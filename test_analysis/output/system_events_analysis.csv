@@ -1,0 +1,405 @@
+System_Combination,Event,Outcome,Count,Total_Event_Count,Percentage
+Offensive 1-2-2 Forecheck vs Balanced,Faceoff,Away Faceoff Win,58,196,29.59
+Offensive 1-2-2 Forecheck vs Balanced,Faceoff,Goalie Hold,74,196,37.76
+Offensive 1-2-2 Forecheck vs Balanced,Faceoff,Home Faceoff Win,64,196,32.65
+Offensive 1-2-2 Forecheck vs Balanced,Physical Defense Check,Defense Takes Puck,219,646,33.9
+Offensive 1-2-2 Forecheck vs Balanced,Physical Defense Check,Carrier Keeps Puck,427,646,66.1
+Offensive 1-2-2 Forecheck vs Balanced,Agility Check,Defense Stops Agility,52,817,6.36
+Offensive 1-2-2 Forecheck vs Balanced,Agility Check,Offense Moves Up,765,817,93.64
+Offensive 1-2-2 Forecheck vs Balanced,Pass Check,Received Pass,893,1179,75.74
+Offensive 1-2-2 Forecheck vs Balanced,Pass Check,Intercepted Pass,286,1179,24.26
+Offensive 1-2-2 Forecheck vs Balanced,Long Pass Check,Received Pass,100,148,67.57
+Offensive 1-2-2 Forecheck vs Balanced,Long Pass Check,Intercepted Pass,48,148,32.43
+Offensive 1-2-2 Forecheck vs Balanced,Pass Back Check,Received Pass,47,69,68.12
+Offensive 1-2-2 Forecheck vs Balanced,Pass Back Check,Intercepted Pass,22,69,31.88
+Offensive 1-2-2 Forecheck vs Balanced,Wrist Shot Check,Shot Blocked,39,188,20.74
+Offensive 1-2-2 Forecheck vs Balanced,Wrist Shot Check,Inaccurate Shot,36,188,19.15
+Offensive 1-2-2 Forecheck vs Balanced,Wrist Shot Check,Goalie Save,91,188,48.4
+Offensive 1-2-2 Forecheck vs Balanced,Wrist Shot Check,Puck Scramble,20,188,10.64
+Offensive 1-2-2 Forecheck vs Balanced,Wrist Shot Check,Shot on Goal,2,188,1.06
+Offensive 1-2-2 Forecheck vs Balanced,Puck Battle,Puck Battle Lose,120,202,59.41
+Offensive 1-2-2 Forecheck vs Balanced,Puck Battle,Puck Battle Win,82,202,40.59
+Offensive 1-2-2 Forecheck vs Balanced,Slap Shot Check,Puck Scramble,68,219,31.05
+Offensive 1-2-2 Forecheck vs Balanced,Slap Shot Check,Goalie Save,75,219,34.25
+Offensive 1-2-2 Forecheck vs Balanced,Slap Shot Check,Shot Blocked,41,219,18.72
+Offensive 1-2-2 Forecheck vs Balanced,Slap Shot Check,Inaccurate Shot,28,219,12.79
+Offensive 1-2-2 Forecheck vs Balanced,Slap Shot Check,Shot on Goal,7,219,3.2
+Offensive 1-2-2 Forecheck vs Balanced,Dexterity Defense Check,Defense Takes Puck,209,619,33.76
+Offensive 1-2-2 Forecheck vs Balanced,Dexterity Defense Check,Carrier Keeps Puck,410,619,66.24
+Offensive 1-2-2 Forecheck vs Balanced,Injury Check,Minor Injury,1,1,100.0
+Offensive 1-2-2 Forecheck vs Balanced,Penalty Check,General Penalty,4,4,100.0
+Offensive 1-2-2 Forecheck vs Balanced,Entering Shootout,Unknown Event,1,1,100.0
+Offensive 1-2-2 Forecheck vs Balanced,Shootout,Inaccurate Shot,2,6,33.33
+Offensive 1-2-2 Forecheck vs Balanced,Shootout,Shot on Goal,2,6,33.33
+Offensive 1-2-2 Forecheck vs Balanced,Shootout,Goalie Save,2,6,33.33
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Faceoff,Away Faceoff Win,107,333,32.13
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Faceoff,Goalie Hold,133,333,39.94
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Faceoff,Home Faceoff Win,93,333,27.93
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Agility Check,Offense Moves Up,1311,1391,94.25
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Agility Check,Defense Stops Agility,80,1391,5.75
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Long Pass Check,Received Pass,138,223,61.88
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Long Pass Check,Intercepted Pass,85,223,38.12
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Puck Battle,Puck Battle Win,156,346,45.09
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Puck Battle,Puck Battle Lose,190,346,54.91
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Slap Shot Check,Puck Scramble,113,437,25.86
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Slap Shot Check,Goalie Save,147,437,33.64
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Slap Shot Check,Shot on Goal,28,437,6.41
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Slap Shot Check,Shot Blocked,95,437,21.74
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Slap Shot Check,Inaccurate Shot,54,437,12.36
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Physical Defense Check,Carrier Keeps Puck,740,1140,64.91
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Physical Defense Check,Defense Takes Puck,400,1140,35.09
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Pass Check,Intercepted Pass,553,2157,25.64
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Pass Check,Received Pass,1604,2157,74.36
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Dexterity Defense Check,Defense Takes Puck,390,995,39.2
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Dexterity Defense Check,Carrier Keeps Puck,605,995,60.8
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Shot Blocked,80,339,23.6
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Goalie Save,164,339,48.38
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Inaccurate Shot,60,339,17.7
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Puck Scramble,31,339,9.14
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Shot on Goal,4,339,1.18
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Pass Back Check,Received Pass,69,109,63.3
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Pass Back Check,Intercepted Pass,40,109,36.7
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Penalty Check,General Penalty,12,12,100.0
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Entering Shootout,Unknown Event,1,1,100.0
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Shootout,Inaccurate Shot,11,18,61.11
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Shootout,Goalie Save,6,18,33.33
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Shootout,Shot on Goal,1,18,5.56
+Offensive 2-1-2 Forecheck vs Left Wing Lock,Injury Check,Minor Injury,1,1,100.0
+Offensive 2-1-2 Forecheck vs Man to Man,Faceoff,Home Faceoff Win,18,69,26.09
+Offensive 2-1-2 Forecheck vs Man to Man,Faceoff,Goalie Hold,31,69,44.93
+Offensive 2-1-2 Forecheck vs Man to Man,Faceoff,Away Faceoff Win,20,69,28.99
+Offensive 2-1-2 Forecheck vs Man to Man,Dexterity Defense Check,Defense Takes Puck,48,150,32.0
+Offensive 2-1-2 Forecheck vs Man to Man,Dexterity Defense Check,Carrier Keeps Puck,102,150,68.0
+Offensive 2-1-2 Forecheck vs Man to Man,Pass Check,Received Pass,173,243,71.19
+Offensive 2-1-2 Forecheck vs Man to Man,Pass Check,Intercepted Pass,70,243,28.81
+Offensive 2-1-2 Forecheck vs Man to Man,Agility Check,Offense Moves Up,199,209,95.22
+Offensive 2-1-2 Forecheck vs Man to Man,Agility Check,Defense Stops Agility,10,209,4.78
+Offensive 2-1-2 Forecheck vs Man to Man,Wrist Shot Check,Shot Blocked,13,58,22.41
+Offensive 2-1-2 Forecheck vs Man to Man,Wrist Shot Check,Puck Scramble,9,58,15.52
+Offensive 2-1-2 Forecheck vs Man to Man,Wrist Shot Check,Goalie Save,30,58,51.72
+Offensive 2-1-2 Forecheck vs Man to Man,Wrist Shot Check,Inaccurate Shot,5,58,8.62
+Offensive 2-1-2 Forecheck vs Man to Man,Wrist Shot Check,Shot on Goal,1,58,1.72
+Offensive 2-1-2 Forecheck vs Man to Man,Physical Defense Check,Carrier Keeps Puck,104,154,67.53
+Offensive 2-1-2 Forecheck vs Man to Man,Physical Defense Check,Defense Takes Puck,50,154,32.47
+Offensive 2-1-2 Forecheck vs Man to Man,Long Pass Check,Received Pass,29,48,60.42
+Offensive 2-1-2 Forecheck vs Man to Man,Long Pass Check,Intercepted Pass,19,48,39.58
+Offensive 2-1-2 Forecheck vs Man to Man,Pass Back Check,Received Pass,4,5,80.0
+Offensive 2-1-2 Forecheck vs Man to Man,Pass Back Check,Intercepted Pass,1,5,20.0
+Offensive 2-1-2 Forecheck vs Man to Man,Puck Battle,Puck Battle Win,19,44,43.18
+Offensive 2-1-2 Forecheck vs Man to Man,Puck Battle,Puck Battle Lose,25,44,56.82
+Offensive 2-1-2 Forecheck vs Man to Man,Slap Shot Check,Puck Scramble,12,75,16.0
+Offensive 2-1-2 Forecheck vs Man to Man,Slap Shot Check,Goalie Save,32,75,42.67
+Offensive 2-1-2 Forecheck vs Man to Man,Slap Shot Check,Shot Blocked,20,75,26.67
+Offensive 2-1-2 Forecheck vs Man to Man,Slap Shot Check,Inaccurate Shot,9,75,12.0
+Offensive 2-1-2 Forecheck vs Man to Man,Slap Shot Check,Shot on Goal,2,75,2.67
+Offensive 2-1-2 Forecheck vs Man to Man,Penalty Check,General Penalty,1,1,100.0
+Cycle Game vs Aggressive Forecheck,Faceoff,Home Faceoff Win,23,63,36.51
+Cycle Game vs Aggressive Forecheck,Faceoff,Goalie Hold,28,63,44.44
+Cycle Game vs Aggressive Forecheck,Faceoff,Away Faceoff Win,12,63,19.05
+Cycle Game vs Aggressive Forecheck,Physical Defense Check,Carrier Keeps Puck,96,155,61.94
+Cycle Game vs Aggressive Forecheck,Physical Defense Check,Defense Takes Puck,59,155,38.06
+Cycle Game vs Aggressive Forecheck,Agility Check,Offense Moves Up,191,210,90.95
+Cycle Game vs Aggressive Forecheck,Agility Check,Defense Stops Agility,19,210,9.05
+Cycle Game vs Aggressive Forecheck,Wrist Shot Check,Goalie Save,34,71,47.89
+Cycle Game vs Aggressive Forecheck,Wrist Shot Check,Inaccurate Shot,10,71,14.08
+Cycle Game vs Aggressive Forecheck,Wrist Shot Check,Shot Blocked,16,71,22.54
+Cycle Game vs Aggressive Forecheck,Wrist Shot Check,Puck Scramble,10,71,14.08
+Cycle Game vs Aggressive Forecheck,Wrist Shot Check,Shot on Goal,1,71,1.41
+Cycle Game vs Aggressive Forecheck,Pass Check,Intercepted Pass,78,294,26.53
+Cycle Game vs Aggressive Forecheck,Pass Check,Received Pass,216,294,73.47
+Cycle Game vs Aggressive Forecheck,Dexterity Defense Check,Carrier Keeps Puck,101,149,67.79
+Cycle Game vs Aggressive Forecheck,Dexterity Defense Check,Defense Takes Puck,48,149,32.21
+Cycle Game vs Aggressive Forecheck,Slap Shot Check,Shot Blocked,10,41,24.39
+Cycle Game vs Aggressive Forecheck,Slap Shot Check,Puck Scramble,9,41,21.95
+Cycle Game vs Aggressive Forecheck,Slap Shot Check,Goalie Save,16,41,39.02
+Cycle Game vs Aggressive Forecheck,Slap Shot Check,Shot on Goal,2,41,4.88
+Cycle Game vs Aggressive Forecheck,Slap Shot Check,Inaccurate Shot,4,41,9.76
+Cycle Game vs Aggressive Forecheck,Long Pass Check,Intercepted Pass,8,27,29.63
+Cycle Game vs Aggressive Forecheck,Long Pass Check,Received Pass,19,27,70.37
+Cycle Game vs Aggressive Forecheck,Puck Battle,Puck Battle Lose,25,48,52.08
+Cycle Game vs Aggressive Forecheck,Puck Battle,Puck Battle Win,23,48,47.92
+Cycle Game vs Aggressive Forecheck,Pass Back Check,Received Pass,7,11,63.64
+Cycle Game vs Aggressive Forecheck,Pass Back Check,Intercepted Pass,4,11,36.36
+Cycle Game vs Aggressive Forecheck,Penalty Check,General Penalty,1,1,100.0
+Offensive 2-1-2 Forecheck vs Balanced,Faceoff,Away Faceoff Win,105,321,32.71
+Offensive 2-1-2 Forecheck vs Balanced,Faceoff,Goalie Hold,131,321,40.81
+Offensive 2-1-2 Forecheck vs Balanced,Faceoff,Home Faceoff Win,85,321,26.48
+Offensive 2-1-2 Forecheck vs Balanced,Pass Check,Intercepted Pass,403,1749,23.04
+Offensive 2-1-2 Forecheck vs Balanced,Pass Check,Received Pass,1346,1749,76.96
+Offensive 2-1-2 Forecheck vs Balanced,Physical Defense Check,Carrier Keeps Puck,656,1040,63.08
+Offensive 2-1-2 Forecheck vs Balanced,Physical Defense Check,Defense Takes Puck,384,1040,36.92
+Offensive 2-1-2 Forecheck vs Balanced,Agility Check,Offense Moves Up,1149,1211,94.88
+Offensive 2-1-2 Forecheck vs Balanced,Agility Check,Defense Stops Agility,62,1211,5.12
+Offensive 2-1-2 Forecheck vs Balanced,Long Pass Check,Received Pass,131,191,68.59
+Offensive 2-1-2 Forecheck vs Balanced,Long Pass Check,Intercepted Pass,60,191,31.41
+Offensive 2-1-2 Forecheck vs Balanced,Puck Battle,Puck Battle Win,150,310,48.39
+Offensive 2-1-2 Forecheck vs Balanced,Puck Battle,Puck Battle Lose,160,310,51.61
+Offensive 2-1-2 Forecheck vs Balanced,Slap Shot Check,Shot Blocked,81,379,21.37
+Offensive 2-1-2 Forecheck vs Balanced,Slap Shot Check,Puck Scramble,102,379,26.91
+Offensive 2-1-2 Forecheck vs Balanced,Slap Shot Check,Goalie Save,135,379,35.62
+Offensive 2-1-2 Forecheck vs Balanced,Slap Shot Check,Inaccurate Shot,40,379,10.55
+Offensive 2-1-2 Forecheck vs Balanced,Slap Shot Check,Shot on Goal,21,379,5.54
+Offensive 2-1-2 Forecheck vs Balanced,Dexterity Defense Check,Carrier Keeps Puck,508,763,66.58
+Offensive 2-1-2 Forecheck vs Balanced,Dexterity Defense Check,Defense Takes Puck,255,763,33.42
+Offensive 2-1-2 Forecheck vs Balanced,Pass Back Check,Received Pass,72,101,71.29
+Offensive 2-1-2 Forecheck vs Balanced,Pass Back Check,Intercepted Pass,29,101,28.71
+Offensive 2-1-2 Forecheck vs Balanced,Wrist Shot Check,Shot Blocked,68,274,24.82
+Offensive 2-1-2 Forecheck vs Balanced,Wrist Shot Check,Goalie Save,125,274,45.62
+Offensive 2-1-2 Forecheck vs Balanced,Wrist Shot Check,Puck Scramble,32,274,11.68
+Offensive 2-1-2 Forecheck vs Balanced,Wrist Shot Check,Inaccurate Shot,40,274,14.6
+Offensive 2-1-2 Forecheck vs Balanced,Wrist Shot Check,Shot on Goal,9,274,3.28
+Offensive 2-1-2 Forecheck vs Balanced,Penalty Check,General Penalty,9,9,100.0
+Offensive 2-1-2 Forecheck vs Balanced,Injury Check,Severe Injury,1,2,50.0
+Offensive 2-1-2 Forecheck vs Balanced,Injury Check,Minor Injury,1,2,50.0
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Faceoff,Away Faceoff Win,65,211,30.81
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Faceoff,Goalie Hold,89,211,42.18
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Faceoff,Home Faceoff Win,57,211,27.01
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Dexterity Defense Check,Defense Takes Puck,225,638,35.27
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Dexterity Defense Check,Carrier Keeps Puck,413,638,64.73
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Agility Check,Offense Moves Up,785,811,96.79
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Agility Check,Defense Stops Agility,26,811,3.21
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Physical Defense Check,Defense Takes Puck,211,644,32.76
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Physical Defense Check,Carrier Keeps Puck,433,644,67.24
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Pass Check,Intercepted Pass,272,1081,25.16
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Pass Check,Received Pass,809,1081,74.84
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Pass Back Check,Intercepted Pass,19,49,38.78
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Pass Back Check,Received Pass,30,49,61.22
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Long Pass Check,Received Pass,74,100,74.0
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Long Pass Check,Intercepted Pass,26,100,26.0
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Goalie Save,79,229,34.5
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Puck Scramble,58,229,25.33
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Shot Blocked,60,229,26.2
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Inaccurate Shot,17,229,7.42
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Shot on Goal,15,229,6.55
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Puck Battle,Puck Battle Win,90,191,47.12
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Puck Battle,Puck Battle Lose,101,191,52.88
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Inaccurate Shot,39,213,18.31
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Puck Scramble,15,213,7.04
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Goalie Save,97,213,45.54
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Shot Blocked,58,213,27.23
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Shot on Goal,4,213,1.88
+Offensive 2-1-2 Forecheck vs Aggressive Forecheck,Penalty Check,General Penalty,2,2,100.0
+Cycle Game vs Man to Man,Faceoff,Home Faceoff Win,12,36,33.33
+Cycle Game vs Man to Man,Faceoff,Goalie Hold,14,36,38.89
+Cycle Game vs Man to Man,Faceoff,Away Faceoff Win,10,36,27.78
+Cycle Game vs Man to Man,Agility Check,Offense Moves Up,195,210,92.86
+Cycle Game vs Man to Man,Agility Check,Defense Stops Agility,15,210,7.14
+Cycle Game vs Man to Man,Pass Check,Received Pass,210,285,73.68
+Cycle Game vs Man to Man,Pass Check,Intercepted Pass,75,285,26.32
+Cycle Game vs Man to Man,Dexterity Defense Check,Defense Takes Puck,53,169,31.36
+Cycle Game vs Man to Man,Dexterity Defense Check,Carrier Keeps Puck,116,169,68.64
+Cycle Game vs Man to Man,Wrist Shot Check,Goalie Save,18,39,46.15
+Cycle Game vs Man to Man,Wrist Shot Check,Inaccurate Shot,7,39,17.95
+Cycle Game vs Man to Man,Wrist Shot Check,Shot Blocked,8,39,20.51
+Cycle Game vs Man to Man,Wrist Shot Check,Puck Scramble,6,39,15.38
+Cycle Game vs Man to Man,Physical Defense Check,Carrier Keeps Puck,106,153,69.28
+Cycle Game vs Man to Man,Physical Defense Check,Defense Takes Puck,47,153,30.72
+Cycle Game vs Man to Man,Slap Shot Check,Goalie Save,16,54,29.63
+Cycle Game vs Man to Man,Slap Shot Check,Shot Blocked,12,54,22.22
+Cycle Game vs Man to Man,Slap Shot Check,Inaccurate Shot,8,54,14.81
+Cycle Game vs Man to Man,Slap Shot Check,Puck Scramble,15,54,27.78
+Cycle Game vs Man to Man,Slap Shot Check,Shot on Goal,3,54,5.56
+Cycle Game vs Man to Man,Long Pass Check,Intercepted Pass,15,59,25.42
+Cycle Game vs Man to Man,Long Pass Check,Received Pass,44,59,74.58
+Cycle Game vs Man to Man,Puck Battle,Puck Battle Lose,27,47,57.45
+Cycle Game vs Man to Man,Puck Battle,Puck Battle Win,20,47,42.55
+Cycle Game vs Man to Man,Pass Back Check,Received Pass,10,14,71.43
+Cycle Game vs Man to Man,Pass Back Check,Intercepted Pass,4,14,28.57
+Cycle Game vs Man to Man,Penalty Check,General Penalty,2,2,100.0
+Offensive 2-1-2 Forecheck vs Neutral Trap,Faceoff,Home Faceoff Win,45,140,32.14
+Offensive 2-1-2 Forecheck vs Neutral Trap,Faceoff,Goalie Hold,58,140,41.43
+Offensive 2-1-2 Forecheck vs Neutral Trap,Faceoff,Away Faceoff Win,37,140,26.43
+Offensive 2-1-2 Forecheck vs Neutral Trap,Pass Check,Received Pass,593,819,72.41
+Offensive 2-1-2 Forecheck vs Neutral Trap,Pass Check,Intercepted Pass,226,819,27.59
+Offensive 2-1-2 Forecheck vs Neutral Trap,Dexterity Defense Check,Carrier Keeps Puck,299,463,64.58
+Offensive 2-1-2 Forecheck vs Neutral Trap,Dexterity Defense Check,Defense Takes Puck,164,463,35.42
+Offensive 2-1-2 Forecheck vs Neutral Trap,Agility Check,Offense Moves Up,507,542,93.54
+Offensive 2-1-2 Forecheck vs Neutral Trap,Agility Check,Defense Stops Agility,35,542,6.46
+Offensive 2-1-2 Forecheck vs Neutral Trap,Physical Defense Check,Carrier Keeps Puck,316,507,62.33
+Offensive 2-1-2 Forecheck vs Neutral Trap,Physical Defense Check,Defense Takes Puck,191,507,37.67
+Offensive 2-1-2 Forecheck vs Neutral Trap,Wrist Shot Check,Inaccurate Shot,30,153,19.61
+Offensive 2-1-2 Forecheck vs Neutral Trap,Wrist Shot Check,Goalie Save,60,153,39.22
+Offensive 2-1-2 Forecheck vs Neutral Trap,Wrist Shot Check,Shot Blocked,43,153,28.1
+Offensive 2-1-2 Forecheck vs Neutral Trap,Wrist Shot Check,Puck Scramble,17,153,11.11
+Offensive 2-1-2 Forecheck vs Neutral Trap,Wrist Shot Check,Shot on Goal,3,153,1.96
+Offensive 2-1-2 Forecheck vs Neutral Trap,Long Pass Check,Intercepted Pass,44,120,36.67
+Offensive 2-1-2 Forecheck vs Neutral Trap,Long Pass Check,Received Pass,76,120,63.33
+Offensive 2-1-2 Forecheck vs Neutral Trap,Slap Shot Check,Inaccurate Shot,24,175,13.71
+Offensive 2-1-2 Forecheck vs Neutral Trap,Slap Shot Check,Shot Blocked,45,175,25.71
+Offensive 2-1-2 Forecheck vs Neutral Trap,Slap Shot Check,Shot on Goal,8,175,4.57
+Offensive 2-1-2 Forecheck vs Neutral Trap,Slap Shot Check,Puck Scramble,51,175,29.14
+Offensive 2-1-2 Forecheck vs Neutral Trap,Slap Shot Check,Goalie Save,47,175,26.86
+Offensive 2-1-2 Forecheck vs Neutral Trap,Puck Battle,Puck Battle Win,79,160,49.38
+Offensive 2-1-2 Forecheck vs Neutral Trap,Puck Battle,Puck Battle Lose,81,160,50.62
+Offensive 2-1-2 Forecheck vs Neutral Trap,Pass Back Check,Received Pass,37,60,61.67
+Offensive 2-1-2 Forecheck vs Neutral Trap,Pass Back Check,Intercepted Pass,23,60,38.33
+Offensive 2-1-2 Forecheck vs Neutral Trap,Penalty Check,General Penalty,3,3,100.0
+Offensive 2-1-2 Forecheck vs Neutral Trap,Injury Check,Severe Injury,1,1,100.0
+Offensive 2-1-2 Forecheck vs Box,Faceoff,Home Faceoff Win,16,48,33.33
+Offensive 2-1-2 Forecheck vs Box,Faceoff,Goalie Hold,19,48,39.58
+Offensive 2-1-2 Forecheck vs Box,Faceoff,Away Faceoff Win,13,48,27.08
+Offensive 2-1-2 Forecheck vs Box,Puck Battle,Puck Battle Lose,25,49,51.02
+Offensive 2-1-2 Forecheck vs Box,Puck Battle,Puck Battle Win,24,49,48.98
+Offensive 2-1-2 Forecheck vs Box,Pass Check,Received Pass,221,294,75.17
+Offensive 2-1-2 Forecheck vs Box,Pass Check,Intercepted Pass,73,294,24.83
+Offensive 2-1-2 Forecheck vs Box,Physical Defense Check,Defense Takes Puck,54,155,34.84
+Offensive 2-1-2 Forecheck vs Box,Physical Defense Check,Carrier Keeps Puck,101,155,65.16
+Offensive 2-1-2 Forecheck vs Box,Agility Check,Offense Moves Up,194,210,92.38
+Offensive 2-1-2 Forecheck vs Box,Agility Check,Defense Stops Agility,16,210,7.62
+Offensive 2-1-2 Forecheck vs Box,Wrist Shot Check,Shot Blocked,9,41,21.95
+Offensive 2-1-2 Forecheck vs Box,Wrist Shot Check,Goalie Save,21,41,51.22
+Offensive 2-1-2 Forecheck vs Box,Wrist Shot Check,Inaccurate Shot,7,41,17.07
+Offensive 2-1-2 Forecheck vs Box,Wrist Shot Check,Shot on Goal,2,41,4.88
+Offensive 2-1-2 Forecheck vs Box,Wrist Shot Check,Puck Scramble,2,41,4.88
+Offensive 2-1-2 Forecheck vs Box,Dexterity Defense Check,Defense Takes Puck,64,156,41.03
+Offensive 2-1-2 Forecheck vs Box,Dexterity Defense Check,Carrier Keeps Puck,92,156,58.97
+Offensive 2-1-2 Forecheck vs Box,Pass Back Check,Received Pass,6,10,60.0
+Offensive 2-1-2 Forecheck vs Box,Pass Back Check,Intercepted Pass,4,10,40.0
+Offensive 2-1-2 Forecheck vs Box,Long Pass Check,Received Pass,19,26,73.08
+Offensive 2-1-2 Forecheck vs Box,Long Pass Check,Intercepted Pass,7,26,26.92
+Offensive 2-1-2 Forecheck vs Box,Slap Shot Check,Shot Blocked,10,50,20.0
+Offensive 2-1-2 Forecheck vs Box,Slap Shot Check,Shot on Goal,2,50,4.0
+Offensive 2-1-2 Forecheck vs Box,Slap Shot Check,Puck Scramble,16,50,32.0
+Offensive 2-1-2 Forecheck vs Box,Slap Shot Check,Goalie Save,15,50,30.0
+Offensive 2-1-2 Forecheck vs Box,Slap Shot Check,Inaccurate Shot,7,50,14.0
+Offensive 2-1-2 Forecheck vs Box,Penalty Check,General Penalty,3,3,100.0
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Faceoff,Home Faceoff Win,74,245,30.2
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Faceoff,Goalie Hold,102,245,41.63
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Faceoff,Away Faceoff Win,69,245,28.16
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Dexterity Defense Check,Carrier Keeps Puck,435,680,63.97
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Dexterity Defense Check,Defense Takes Puck,245,680,36.03
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Agility Check,Offense Moves Up,974,1031,94.47
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Agility Check,Defense Stops Agility,57,1031,5.53
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Pass Check,Received Pass,1102,1443,76.37
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Pass Check,Intercepted Pass,341,1443,23.63
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Inaccurate Shot,45,239,18.83
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Shot Blocked,50,239,20.92
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Goalie Save,115,239,48.12
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Shot on Goal,5,239,2.09
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Wrist Shot Check,Puck Scramble,24,239,10.04
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Physical Defense Check,Defense Takes Puck,298,857,34.77
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Physical Defense Check,Carrier Keeps Puck,559,857,65.23
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Pass Back Check,Received Pass,57,87,65.52
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Pass Back Check,Intercepted Pass,30,87,34.48
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Goalie Save,115,282,40.78
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Puck Scramble,63,282,22.34
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Shot Blocked,60,282,21.28
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Shot on Goal,16,282,5.67
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Slap Shot Check,Inaccurate Shot,28,282,9.93
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Puck Battle,Puck Battle Lose,114,227,50.22
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Puck Battle,Puck Battle Win,113,227,49.78
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Long Pass Check,Received Pass,79,144,54.86
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Long Pass Check,Intercepted Pass,65,144,45.14
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Penalty Check,General Penalty,4,4,100.0
+Offensive 1-2-2 Forecheck vs Aggressive Forecheck,Injury Check,Minor Injury,1,1,100.0
+Umbrella vs Aggressive Forecheck,Faceoff,Home Faceoff Win,16,51,31.37
+Umbrella vs Aggressive Forecheck,Faceoff,Goalie Hold,19,51,37.25
+Umbrella vs Aggressive Forecheck,Faceoff,Away Faceoff Win,16,51,31.37
+Umbrella vs Aggressive Forecheck,Physical Defense Check,Defense Takes Puck,69,204,33.82
+Umbrella vs Aggressive Forecheck,Physical Defense Check,Carrier Keeps Puck,135,204,66.18
+Umbrella vs Aggressive Forecheck,Pass Check,Received Pass,209,260,80.38
+Umbrella vs Aggressive Forecheck,Pass Check,Intercepted Pass,51,260,19.62
+Umbrella vs Aggressive Forecheck,Agility Check,Offense Moves Up,202,212,95.28
+Umbrella vs Aggressive Forecheck,Agility Check,Defense Stops Agility,10,212,4.72
+Umbrella vs Aggressive Forecheck,Puck Battle,Puck Battle Lose,25,50,50.0
+Umbrella vs Aggressive Forecheck,Puck Battle,Puck Battle Win,25,50,50.0
+Umbrella vs Aggressive Forecheck,Slap Shot Check,Puck Scramble,17,58,29.31
+Umbrella vs Aggressive Forecheck,Slap Shot Check,Shot on Goal,9,58,15.52
+Umbrella vs Aggressive Forecheck,Slap Shot Check,Shot Blocked,8,58,13.79
+Umbrella vs Aggressive Forecheck,Slap Shot Check,Goalie Save,17,58,29.31
+Umbrella vs Aggressive Forecheck,Slap Shot Check,Inaccurate Shot,7,58,12.07
+Umbrella vs Aggressive Forecheck,Dexterity Defense Check,Carrier Keeps Puck,79,109,72.48
+Umbrella vs Aggressive Forecheck,Dexterity Defense Check,Defense Takes Puck,30,109,27.52
+Umbrella vs Aggressive Forecheck,Pass Back Check,Received Pass,12,19,63.16
+Umbrella vs Aggressive Forecheck,Pass Back Check,Intercepted Pass,7,19,36.84
+Umbrella vs Aggressive Forecheck,Wrist Shot Check,Goalie Save,15,38,39.47
+Umbrella vs Aggressive Forecheck,Wrist Shot Check,Puck Scramble,5,38,13.16
+Umbrella vs Aggressive Forecheck,Wrist Shot Check,Inaccurate Shot,10,38,26.32
+Umbrella vs Aggressive Forecheck,Wrist Shot Check,Shot Blocked,8,38,21.05
+Umbrella vs Aggressive Forecheck,Long Pass Check,Received Pass,26,33,78.79
+Umbrella vs Aggressive Forecheck,Long Pass Check,Intercepted Pass,7,33,21.21
+Umbrella vs Aggressive Forecheck,Injury Check,Severe Injury,1,1,100.0
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Faceoff,Away Faceoff Win,26,91,28.57
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Faceoff,Goalie Hold,32,91,35.16
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Faceoff,Home Faceoff Win,33,91,36.26
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Pass Check,Received Pass,366,475,77.05
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Pass Check,Intercepted Pass,109,475,22.95
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Agility Check,Offense Moves Up,287,305,94.1
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Agility Check,Defense Stops Agility,18,305,5.9
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Physical Defense Check,Carrier Keeps Puck,142,216,65.74
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Physical Defense Check,Defense Takes Puck,74,216,34.26
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Long Pass Check,Received Pass,28,43,65.12
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Long Pass Check,Intercepted Pass,15,43,34.88
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Slap Shot Check,Inaccurate Shot,11,81,13.58
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Slap Shot Check,Puck Scramble,21,81,25.93
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Slap Shot Check,Shot Blocked,13,81,16.05
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Slap Shot Check,Shot on Goal,4,81,4.94
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Slap Shot Check,Goalie Save,32,81,39.51
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Puck Battle,Puck Battle Lose,34,69,49.28
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Puck Battle,Puck Battle Win,35,69,50.72
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Dexterity Defense Check,Carrier Keeps Puck,157,234,67.09
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Dexterity Defense Check,Defense Takes Puck,77,234,32.91
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Inaccurate Shot,16,93,17.2
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Shot Blocked,28,93,30.11
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Goalie Save,37,93,39.78
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Puck Scramble,11,93,11.83
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Wrist Shot Check,Shot on Goal,1,93,1.08
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Pass Back Check,Intercepted Pass,8,25,32.0
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Pass Back Check,Received Pass,17,25,68.0
+Offensive 1-2-2 Forecheck vs Left Wing Lock,Penalty Check,General Penalty,4,4,100.0
+Umbrella vs Balanced,Dexterity Defense Check,Defense Takes Puck,11,74,14.86
+Umbrella vs Balanced,Dexterity Defense Check,Carrier Keeps Puck,63,74,85.14
+Umbrella vs Balanced,Physical Defense Check,Defense Takes Puck,30,87,34.48
+Umbrella vs Balanced,Physical Defense Check,Carrier Keeps Puck,57,87,65.52
+Umbrella vs Balanced,Pass Check,Received Pass,94,138,68.12
+Umbrella vs Balanced,Pass Check,Intercepted Pass,44,138,31.88
+Umbrella vs Balanced,Long Pass Check,Received Pass,15,18,83.33
+Umbrella vs Balanced,Long Pass Check,Intercepted Pass,3,18,16.67
+Umbrella vs Balanced,Agility Check,Offense Moves Up,96,106,90.57
+Umbrella vs Balanced,Agility Check,Defense Stops Agility,10,106,9.43
+Umbrella vs Balanced,Puck Battle,Puck Battle Win,12,27,44.44
+Umbrella vs Balanced,Puck Battle,Puck Battle Lose,15,27,55.56
+Umbrella vs Balanced,Slap Shot Check,Goalie Save,7,25,28.0
+Umbrella vs Balanced,Slap Shot Check,Shot on Goal,3,25,12.0
+Umbrella vs Balanced,Slap Shot Check,Shot Blocked,7,25,28.0
+Umbrella vs Balanced,Slap Shot Check,Puck Scramble,6,25,24.0
+Umbrella vs Balanced,Slap Shot Check,Inaccurate Shot,2,25,8.0
+Umbrella vs Balanced,Faceoff,Home Faceoff Win,5,23,21.74
+Umbrella vs Balanced,Faceoff,Goalie Hold,16,23,69.57
+Umbrella vs Balanced,Faceoff,Away Faceoff Win,2,23,8.7
+Umbrella vs Balanced,Wrist Shot Check,Shot Blocked,3,9,33.33
+Umbrella vs Balanced,Wrist Shot Check,Goalie Save,5,9,55.56
+Umbrella vs Balanced,Wrist Shot Check,Puck Scramble,1,9,11.11
+Umbrella vs Balanced,Pass Back Check,Received Pass,7,9,77.78
+Umbrella vs Balanced,Pass Back Check,Intercepted Pass,2,9,22.22
+Unknown vs Left Wing Lock,Faceoff,Home Faceoff Win,20,49,40.82
+Unknown vs Left Wing Lock,Faceoff,Goalie Hold,19,49,38.78
+Unknown vs Left Wing Lock,Faceoff,Away Faceoff Win,10,49,20.41
+Unknown vs Left Wing Lock,Agility Check,Offense Moves Up,212,228,92.98
+Unknown vs Left Wing Lock,Agility Check,Defense Stops Agility,16,228,7.02
+Unknown vs Left Wing Lock,Pass Check,Received Pass,222,319,69.59
+Unknown vs Left Wing Lock,Pass Check,Intercepted Pass,97,319,30.41
+Unknown vs Left Wing Lock,Wrist Shot Check,Goalie Save,22,41,53.66
+Unknown vs Left Wing Lock,Wrist Shot Check,Inaccurate Shot,4,41,9.76
+Unknown vs Left Wing Lock,Wrist Shot Check,Puck Scramble,2,41,4.88
+Unknown vs Left Wing Lock,Wrist Shot Check,Shot Blocked,13,41,31.71
+Unknown vs Left Wing Lock,Puck Battle,Puck Battle Lose,27,48,56.25
+Unknown vs Left Wing Lock,Puck Battle,Puck Battle Win,21,48,43.75
+Unknown vs Left Wing Lock,Dexterity Defense Check,Defense Takes Puck,63,170,37.06
+Unknown vs Left Wing Lock,Dexterity Defense Check,Carrier Keeps Puck,107,170,62.94
+Unknown vs Left Wing Lock,Physical Defense Check,Defense Takes Puck,63,183,34.43
+Unknown vs Left Wing Lock,Physical Defense Check,Carrier Keeps Puck,120,183,65.57
+Unknown vs Left Wing Lock,Slap Shot Check,Goalie Save,19,62,30.65
+Unknown vs Left Wing Lock,Slap Shot Check,Puck Scramble,14,62,22.58
+Unknown vs Left Wing Lock,Slap Shot Check,Shot on Goal,4,62,6.45
+Unknown vs Left Wing Lock,Slap Shot Check,Inaccurate Shot,12,62,19.35
+Unknown vs Left Wing Lock,Slap Shot Check,Shot Blocked,13,62,20.97
+Unknown vs Left Wing Lock,Pass Back Check,Intercepted Pass,5,19,26.32
+Unknown vs Left Wing Lock,Pass Back Check,Received Pass,14,19,73.68
+Unknown vs Left Wing Lock,Long Pass Check,Received Pass,25,35,71.43
+Unknown vs Left Wing Lock,Long Pass Check,Intercepted Pass,10,35,28.57
+Unknown vs Left Wing Lock,Penalty Check,General Penalty,3,3,100.0
+Unknown vs Left Wing Lock,Entering Shootout,Unknown Event,1,1,100.0
+Unknown vs Left Wing Lock,Shootout,Goalie Save,8,18,44.44
+Unknown vs Left Wing Lock,Shootout,Inaccurate Shot,9,18,50.0
+Unknown vs Left Wing Lock,Shootout,Shot on Goal,1,18,5.56

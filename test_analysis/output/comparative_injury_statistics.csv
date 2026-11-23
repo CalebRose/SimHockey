@@ -1,0 +1,86 @@
+Folder,Games,Total_Injuries,Games_With_Injuries,Games_Without_Injuries,Injuries_Per_Game,Games_Per_Injury,Percentage_Games_With_Injuries,Most_Common_Injury_Type,Most_Common_Severity
+test_run_103,39,0,0,39,0.0,inf,0.0,None,None
+test_run_104,39,0,0,39,0.0,inf,0.0,None,None
+test_run_105,39,2,2,37,0.051,19.5,5.1,Cut/Laceration,Minor
+test_run_106,39,0,0,39,0.0,inf,0.0,None,None
+test_run_107,39,1,1,38,0.026,39.0,2.6,Hip Pointer,Minor
+test_run_108,39,0,0,39,0.0,inf,0.0,None,None
+test_run_109,39,2,2,37,0.051,19.5,5.1,Back Strain,Minor
+test_run_110,39,2,2,37,0.051,19.5,5.1,Bruising,Minor
+test_run_111,39,1,1,38,0.026,39.0,2.6,Rib Injury,Moderate
+test_run_112,39,1,1,38,0.026,39.0,2.6,Shoulder Separation,Moderate
+test_run_113,39,0,0,39,0.0,inf,0.0,None,None
+test_run_114,39,0,0,39,0.0,inf,0.0,None,None
+test_run_115,39,2,2,37,0.051,19.5,5.1,Back Strain,Minor
+test_run_116,39,0,0,39,0.0,inf,0.0,None,None
+test_run_117,39,1,1,38,0.026,39.0,2.6,Elbow Injury,Minor
+test_run_118,39,1,1,38,0.026,39.0,2.6,Ankle Sprain,Minor
+test_run_119,39,1,1,38,0.026,39.0,2.6,Rib Injury,Moderate
+test_run_120,39,1,1,38,0.026,39.0,2.6,Back Strain,Minor
+test_run_121,39,0,0,39,0.0,inf,0.0,None,None
+test_run_122,39,1,1,38,0.026,39.0,2.6,Elbow Injury,Minor
+test_run_123,39,3,3,36,0.077,13.0,7.7,Broken Wrist,Minor
+test_run_124,39,3,3,36,0.077,13.0,7.7,Rib Injury,Moderate
+test_run_125,39,0,0,39,0.0,inf,0.0,None,None
+test_run_126,39,3,3,36,0.077,13.0,7.7,General Soreness,Minor
+test_run_127,39,0,0,39,0.0,inf,0.0,None,None
+test_run_128,39,1,1,38,0.026,39.0,2.6,Shoulder Separation,Moderate
+test_run_129,39,0,0,39,0.0,inf,0.0,None,None
+test_run_130,39,0,0,39,0.0,inf,0.0,None,None
+test_run_131,39,3,3,36,0.077,13.0,7.7,Rib Injury,Moderate
+test_run_132,39,0,0,39,0.0,inf,0.0,None,None
+test_run_133,39,2,2,37,0.051,19.5,5.1,Bruising,Minor
+test_run_134,39,1,1,38,0.026,39.0,2.6,Broken Wrist,Severe
+test_run_135,39,0,0,39,0.0,inf,0.0,None,None
+test_run_136,39,0,0,39,0.0,inf,0.0,None,None
+test_run_137,39,2,2,37,0.051,19.5,5.1,Hip Pointer,Minor
+test_run_138,39,1,1,38,0.026,39.0,2.6,Bruising,Minor
+test_run_139,39,0,0,39,0.0,inf,0.0,None,None
+test_run_140,39,2,2,37,0.051,19.5,5.1,Knee Sprain,Moderate
+test_run_141,39,0,0,39,0.0,inf,0.0,None,None
+test_run_142,39,3,3,36,0.077,13.0,7.7,Bruising,Severe
+test_run_143,39,0,0,39,0.0,inf,0.0,None,None
+test_run_144,39,0,0,39,0.0,inf,0.0,None,None
+test_run_145,39,1,1,38,0.026,39.0,2.6,Cut/Laceration,Minor
+test_run_146,39,3,3,36,0.077,13.0,7.7,Back Strain,Minor
+test_run_147,39,1,1,38,0.026,39.0,2.6,General Soreness,Minor
+test_run_148,39,0,0,39,0.0,inf,0.0,None,None
+test_run_149,39,4,4,35,0.103,9.75,10.3,General Soreness,Minor
+test_run_150,39,1,1,38,0.026,39.0,2.6,Rib Injury,Moderate
+test_run_151,39,0,0,39,0.0,inf,0.0,None,None
+test_run_152,39,1,1,38,0.026,39.0,2.6,Shoulder Separation,Moderate
+test_run_153,39,0,0,39,0.0,inf,0.0,None,None
+test_run_154,39,2,2,37,0.051,19.5,5.1,Cut/Laceration,Minor
+test_run_155,39,1,1,38,0.026,39.0,2.6,Cut/Laceration,Minor
+test_run_156,39,0,0,39,0.0,inf,0.0,None,None
+test_run_157,39,0,0,39,0.0,inf,0.0,None,None
+test_run_158,39,1,1,38,0.026,39.0,2.6,Broken Hand,Severe
+test_run_159,39,2,2,37,0.051,19.5,5.1,Back Strain,Minor
+test_run_160,39,1,1,38,0.026,39.0,2.6,Elbow Injury,Minor
+test_run_161,39,0,0,39,0.0,inf,0.0,None,None
+test_run_162,39,3,3,36,0.077,13.0,7.7,General Soreness,Minor
+test_run_163,39,1,1,38,0.026,39.0,2.6,Rib Injury,Moderate
+test_run_164,39,4,3,36,0.103,9.75,7.7,Shoulder Separation,Minor
+test_run_165,39,4,4,35,0.103,9.75,10.3,Bruising,Minor
+test_run_166,39,1,1,38,0.026,39.0,2.6,Ankle Sprain,Minor
+test_run_167,39,0,0,39,0.0,inf,0.0,None,None
+test_run_168,39,1,1,38,0.026,39.0,2.6,Hip Pointer,Minor
+test_run_169,39,1,1,38,0.026,39.0,2.6,Concussion,Severe
+test_run_170,39,1,1,38,0.026,39.0,2.6,Knee Sprain,Moderate
+test_run_171,39,1,1,38,0.026,39.0,2.6,General Soreness,Minor
+test_run_172,39,1,1,38,0.026,39.0,2.6,General Soreness,Minor
+test_run_173,39,0,0,39,0.0,inf,0.0,None,None
+test_run_174,39,2,2,37,0.051,19.5,5.1,General Soreness,Minor
+test_run_175,39,3,3,36,0.077,13.0,7.7,General Soreness,Minor
+test_run_176,39,1,1,38,0.026,39.0,2.6,General Soreness,Minor
+test_run_177,39,1,1,38,0.026,39.0,2.6,Knee Sprain,Moderate
+test_run_178,39,0,0,39,0.0,inf,0.0,None,None
+test_run_179,39,0,0,39,0.0,inf,0.0,None,None
+test_run_180,39,2,2,37,0.051,19.5,5.1,Broken Wrist,Severe
+test_run_181,39,1,1,38,0.026,39.0,2.6,Back Strain,Minor
+test_run_182,39,1,1,38,0.026,39.0,2.6,Shoulder Separation,Moderate
+test_run_183,39,1,1,38,0.026,39.0,2.6,Back Strain,Minor
+test_run_184,39,0,0,39,0.0,inf,0.0,None,None
+test_run_185,39,2,1,38,0.051,19.5,2.6,Rib Injury,Moderate
+test_run_186,39,1,1,38,0.026,39.0,2.6,Rib Injury,Moderate
+test_run_187,39,1,1,38,0.026,39.0,2.6,Cut/Laceration,Minor

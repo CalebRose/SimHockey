@@ -1,0 +1,14 @@
+System_Type,System_Name,Games_Used,Teams_Using,Usage_Percentage,Avg_Games_Per_Team
+Offensive,Offensive 1-2-2 Forecheck,23,23,31.51,1.0
+Offensive,Offensive 2-1-2 Forecheck,44,44,60.27,1.0
+Offensive,Cycle Game,2,2,2.74,1.0
+Offensive,Umbrella,3,3,4.11,1.0
+Offensive,Crash the Net,1,1,1.37,1.0
+Defensive,Balanced,19,19,26.03,1.0
+Defensive,Left Wing Lock,21,21,28.77,1.0
+Defensive,Man to Man,3,3,4.11,1.0
+Defensive,Aggressive Forecheck,19,19,26.03,1.0
+Defensive,Zone,1,1,1.37,1.0
+Defensive,Collapsing,1,1,1.37,1.0
+Defensive,Neutral Trap,7,7,9.59,1.0
+Defensive,Box,2,2,2.74,1.0

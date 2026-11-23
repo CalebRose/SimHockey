@@ -1,0 +1,14 @@
+Metric,Total_Passes,Successful_Passes,Success_Percentage,Long_Passes,Successful_Long_Passes,Long_Pass_Success_Percentage
+Overall Passing,11951,8861,74.14,1215,803,66.09
+Offensive System: Offensive 1-2-2 Forecheck,3432,2568,74.83,335,207,61.79
+Offensive System: Offensive 2-1-2 Forecheck,7051,5213,73.93,708,467,65.96
+Offensive System: Cycle Game,665,489,73.53,86,63,73.26
+Offensive System: Umbrella,449,344,76.61,51,41,80.39
+Defensive System: Balanced,2755,2067,75.03,0,0,0.0
+Defensive System: Left Wing Lock,3621,2695,74.43,0,0,0.0
+Defensive System: Aggressive Forecheck,2565,1913,74.58,0,0,0.0
+Defensive System: Zone,321,235,73.21,0,0,0.0
+Defensive System: Collapsing,348,241,69.25,0,0,0.0
+Defensive System: Man to Man,344,254,73.84,0,0,0.0
+Defensive System: Neutral Trap,1298,953,73.42,0,0,0.0
+Defensive System: Box,345,256,74.2,0,0,0.0
