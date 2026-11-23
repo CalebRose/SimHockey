@@ -1,0 +1,62 @@
+package managers
+
+import (
+	"encoding/csv"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/CalebRose/SimHockey/engine"
+)
+
+func TestWriteShotTelemetryCSVFile(t *testing.T) {
+	game := engine.GameState{
+		ShotTelemetry: &engine.ShotTelemetryCollector{Shots: []engine.ShotTelemetry{
+			{GameID: 42, ShotNumber: 1, PlayNumber: 5, Period: 2, TimeOnClock: 300,
+				Zone: engine.AwayGoal, IsCollegeGame: true, TeamID: 1, ShooterID: 11,
+				GoalieID: 21, AssistingPlayerID: 12, IsCloseShot: true, Momentum: -0.4,
+				ConsecutivePasses: 6, EffectivePasses: 4, OneTimerMod: 0.6,
+				ShotQualityChecked: true, ShotBonus: 0.12, Outcome: "goal"},
+			{GameID: 42, ShotNumber: 2, ShooterID: 11, Outcome: "blocked"},
+			{GameID: 42, ShotNumber: 3, ShooterID: 11, Outcome: "goal", ShotQualityChecked: true},
+		}},
+	}
+	path := filepath.Join(t.TempDir(), "shots.csv")
+	if err := WriteShotTelemetryCSVFile(game, path); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	rows, err := csv.NewReader(file).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 4 {
+		t.Fatalf("got %d rows, want header and three shots", len(rows))
+	}
+	for i, want := range []map[string]string{
+		{"game_id": "42", "shot_number": "1", "play_number": "5", "shooter_id": "11",
+			"credited_assister_id": "12", "momentum": "-0.4", "consecutive_passes": "6",
+			"effective_passes": "4", "team_name": "", "shot_quality_checked": "true", "shot_bonus": "0.12", "outcome": "goal"},
+		{"shot_number": "2", "play_number": "", "credited_assister_id": "", "shot_quality_checked": "false",
+			"shot_bonus": "", "outcome": "blocked"},
+		{"shot_number": "3", "credited_assister_id": "", "shot_quality_checked": "true",
+			"shot_bonus": "0", "outcome": "goal"},
+	} {
+		got := make(map[string]string)
+		for j, key := range rows[0] {
+			got[key] = rows[i+1][j]
+		}
+		for key, value := range want {
+			if got[key] != value {
+				t.Errorf("row %d: %s = %q, want %q", i+1, key, got[key], value)
+			}
+		}
+	}
+	if err := WriteShotTelemetryCSVFile(engine.GameState{}, path); err == nil {
+		t.Error("expected an error when telemetry is disabled")
+	}
+}

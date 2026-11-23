@@ -203,6 +203,18 @@ type EventWeights struct {
 	TotalWeight      int
 }
 
+func guardOffensiveShotPassWeights(weights *EventWeights) {
+	weights.PassWeight = max(weights.PassWeight, 8)
+	weights.ShotWeight = max(1, min(weights.ShotWeight, 4*weights.PassWeight))
+}
+
+func calculateOffensiveEventWeights(gs *GameState) EventWeights {
+	weights := CalculateEventWeights(gs)
+	ApplySystemModifiersToEventWeights(gs, &weights)
+	guardOffensiveShotPassWeights(&weights)
+	return weights
+}
+
 // normalizeDefenseWeights scales stick check and body check so their sum always equals 30,
 // preserving the user's ratio between the two while preventing negative or zero values from
 // distorting the overall event probability distribution.
@@ -242,7 +254,7 @@ func CalculateEventWeights(gs *GameState) EventWeights {
 	case HomeGoal, AwayGoal:
 		if (gs.PuckLocation == HomeGoal && !isHome) || (gs.PuckLocation == AwayGoal && isHome) {
 			// Offensive goal zone
-			weights.ShotWeight = int(attackStrategy.AGZShot) + int(pc.AGZShot) + int(gs.Momentum)
+			weights.ShotWeight = int(attackStrategy.AGZShot) + int(pc.AGZShot)
 			if weights.ShotWeight < 1 {
 				weights.ShotWeight = 1 // Ensure minimum weight for shot attempts in goal zone
 			}

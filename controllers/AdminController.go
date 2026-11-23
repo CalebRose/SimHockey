@@ -18,7 +18,9 @@ func GetCurrentTimestamp(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestEngine(w http.ResponseWriter, r *http.Request) {
-	managers.RunGames()
+	for i := 0; i < 50; i++ {
+		managers.RunGames()
+	}
 
 	json.NewEncoder(w).Encode("Game ran!")
 }

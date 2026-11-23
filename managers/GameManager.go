@@ -1954,7 +1954,7 @@ func runTestGamesOnly(collegeGames []structs.CollegeGame, ts structs.Timestamp, 
 		}()
 
 		fmt.Printf("Executing %d prepared games...\n", len(gameDTOs))
-		results = engine.RunGames(gameDTOs)
+		results = engine.RunGamesWithShotTelemetry(gameDTOs)
 		fmt.Printf("Successfully completed %d games.\n", len(results))
 	}()
 
@@ -1998,6 +1998,11 @@ func runTestGamesOnly(collegeGames []structs.CollegeGame, ts structs.Timestamp, 
 		err = WritePlayByPlayCSVFile(r.Collector.PlayByPlays, pbpFilename, collegePlayerMap, collegeTeamMap)
 		if err != nil {
 			fmt.Printf("Error writing play-by-play file: %v\n", err)
+		}
+
+		telemetryFilename := filename + "_shot_telemetry.csv"
+		if err := WriteShotTelemetryCSVFile(r, telemetryFilename); err != nil {
+			fmt.Printf("Error writing shot telemetry file: %v\n", err)
 		}
 	}
 

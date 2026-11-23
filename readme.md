@@ -106,3 +106,9 @@ Processed PHL trades produce an admin report with `reportType: "trade_transactio
 ## Getting Started
 
 > _Instructions for cloning, building, and running the API will be added soon._
+
+Run `go test ./engine -run '^TestMomentum' -count=1 -v` to inspect momentum gains and estimated shot-selection probabilities for fixed pass sequences. These diagnostics are per decision, not per game.
+
+Test games also export a `*_shot_telemetry.csv` file per game. Each row captures the pre-shot momentum and pass counts, player IDs, shot outcome, and applied shot bonus (blank if the scoring check was not reached). `play_number` is the 1-based row index in the play-by-play data, excluding its header, and is blank when no matching play was recorded. Shootout attempts are marked separately; a blank credited assister means no assist was credited for a goal. Pass counts and momentum reset after every shot attempt, including misses and blocks, and at faceoffs and turnovers. Breakaways can also add momentum.
+
+In the offensive and attacking goal zones, system-adjusted regular-pass weight is at least 8 and base shot weight is capped at four times that pass weight. The consecutive-pass shot-weight bonus is added after this guard; saved lineup allocations are unchanged.

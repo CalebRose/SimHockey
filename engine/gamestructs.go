@@ -45,10 +45,12 @@ type GameState struct {
 	AssistingPlayer       *GamePlayer
 	ContestedPlayers      []*GamePlayer // Players involved in puck battle
 	Momentum              float64
+	ConsecutivePasses     uint8
 	PossessingTeam        uint // Use the ID of the team
 	IsCollegeGame         bool
 	IsPlayoffGame         bool
 	Collector             structs.PbPCollector
+	ShotTelemetry         *ShotTelemetryCollector `json:"-"`
 	InjuryLog             []Injury
 }
 
@@ -194,32 +196,39 @@ func (gs *GameState) SetFaceoffOnCenterIce(check bool) {
 	gs.FaceoffOnCenterIce = check
 }
 
-func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass bool) {
+func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool) {
 	// Set puck state based on context
 	if player.ID == 0 {
 		gs.PuckState = PuckStateLoose
 		gs.ContestedPlayers = []*GamePlayer{}
+		gs.ResetMomentum()
+		gs.ConsecutivePasses = 0
+		gs.AssistingPlayer = &GamePlayer{}
 	} else {
 		gs.PuckState = PuckStateClear
 		gs.ContestedPlayers = []*GamePlayer{}
 	}
 
-	if gs.PuckCarrier != nil {
-		if gs.PuckCarrier.ID > 0 && gs.PuckCarrier.TeamID != player.TeamID {
+	if player.ID > 0 && gs.PuckCarrier != nil && gs.PuckCarrier.ID > 0 {
+		if gs.PuckCarrier.TeamID != player.TeamID {
 			gs.ResetMomentum()
+			gs.ConsecutivePasses = 0
 			gs.AssistingPlayer = &GamePlayer{}
-		} else {
+		} else if isPass && gs.PuckCarrier.ID != player.ID {
 			gs.Momentum += gs.GetMomentumBonus()
 			if isLongerPass {
 				gs.Momentum += .05
 			}
 			gs.AssistingPlayer = gs.PuckCarrier
+			if gs.ConsecutivePasses < ^uint8(0) {
+				gs.ConsecutivePasses++
+			}
+		} else if gs.PuckCarrier.ID != player.ID {
+			gs.AssistingPlayer = &GamePlayer{}
 		}
-		gs.PuckCarrier = player
-		gs.PossessingTeam = uint(player.TeamID)
-	} else {
-		gs.PuckCarrier = &GamePlayer{}
 	}
+	gs.PuckCarrier = player
+	gs.PossessingTeam = uint(player.TeamID)
 }
 
 func (gs *GameState) GetMomentumBonus() float64 {
@@ -234,12 +243,16 @@ func (gs *GameState) GetMomentumBonus() float64 {
 	return util.GenerateFloatFromRange(floor, ceiling)
 }
 
+func (gs *GameState) GetConsecutivePassingBonus() uint8 {
+	return uint8(min(gs.ConsecutivePasses, 4))
+}
+
 func (gs *GameState) TriggerBreakaway() {
-	gs.Momentum += 0.75
+	gs.Momentum += 1.75
 }
 
 func (gs *GameState) ResetMomentum() {
-	gs.Momentum = -0.75
+	gs.Momentum = initialMomentum
 }
 
 func (gs *GameState) GetCenter(isHome bool) *GamePlayer {
@@ -305,7 +318,7 @@ func (gs *GameState) IncrementScore(isHome bool) {
 	gs.AwayStrategy.HandlePlusMinus(!isHome, gs.PuckCarrier.ID, gs.AssistingPlayer.ID)
 	gs.SetFaceoffOnCenterIce(true)
 	gs.SetNewZone(NeutralZone)
-	gs.SetPuckBearer(&GamePlayer{}, false)
+	gs.SetPuckBearer(&GamePlayer{}, false, false)
 	if gs.IsPowerPlay {
 		for _, pp := range gs.ActivePowerPlays {
 			if ((isHome && pp.PowerPlayTeamID == gs.HomeTeamID) ||

@@ -108,7 +108,7 @@ func HandleLiveOvertimeShootout(gs *GameState, broadcastChannel chan<- structs.P
 			}
 			playsCountBefore := len(gs.Collector.PlayByPlays)
 
-			gs.SetPuckBearer(player, false)
+			gs.SetPuckBearer(player, false, false)
 			HandleShootoutAttempt(gs)
 
 			playsCountAfter := len(gs.Collector.PlayByPlays)

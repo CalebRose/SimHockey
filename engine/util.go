@@ -7,23 +7,21 @@ import (
 	util "github.com/CalebRose/SimHockey/_util"
 )
 
-/*
-BaseCheck : The base number of which the dice roll must be met.
-MomentumMod : The number of passes & agility checks passed. Rebounds after shot. The lower the number, the better the chance of a shot
-GoalieMod : Depending on if it is a slapshot or wrist shot, goalie needs to utilize either agility or strength
-*/
-func CalculateShot(shotModifier, momentumModifier, goaltendingModifier, goalieModifier, baseCheck float64) bool {
+// CalculateShot compares shot power and the shot bonus against the goalie.
+func CalculateShot(shotModifier, shotBonus, goaltendingModifier, goalieModifier, baseCheck float64) bool {
 	max := 20.0
 	min := 1.0
 
-	// Calculate the effective shot score with a secondary logarithmic scaling
-	combinedModifiers := shotModifier + momentumModifier
-	adjustedShotScore := calculateModifier(combinedModifiers, ScaleFactor)
+	adjustedShotScore := calculateModifier(shotModifier+shotBonus, ScaleFactor)
 	combinedGoalieModifiers := goaltendingModifier + goalieModifier
 	adjustedGoalieScore := calculateModifier(combinedGoalieModifiers, ScaleFactor)
 
 	num := util.GenerateFloatFromRange(min, max) + adjustedShotScore
 	return num > (baseCheck + adjustedGoalieScore)
+}
+
+func calculateMomentumShotBonus(oneTimerModifier, momentum float64) float64 {
+	return 0.75 * oneTimerModifier * math.Max(0, momentum-initialMomentum)
 }
 
 func CalculateAccuracy(accuracyModifier float64, isCloseShot bool) bool {
@@ -400,4 +398,8 @@ func calculateAttributeModifier(attribute, scaleFactor float64, isHome bool, hra
 	}
 	// return scaleFactor * math.Log(float64(attribute)+1)
 	return (attribute / 10) * hraMod
+}
+
+func calculateShotWeight(weight int, passingBonus uint8) int {
+	return weight + (4 * int(passingBonus))
 }

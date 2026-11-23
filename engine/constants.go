@@ -38,6 +38,7 @@ const (
 	General                     string  = "General"
 	Fight                       string  = "Fight"
 	ShootoutMomenumModifier     float64 = 0.375
+	initialMomentum             float64 = -1.75
 	RegularPeriodTime           uint16  = 1200
 	OvertimePeriodTime          uint16  = 300
 	MaxTimeOnClock              uint16  = 65000

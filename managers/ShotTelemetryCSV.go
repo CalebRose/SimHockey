@@ -1,0 +1,68 @@
+package managers
+
+import (
+	"encoding/csv"
+	"fmt"
+	"os"
+	"strconv"
+
+	"github.com/CalebRose/SimHockey/engine"
+)
+
+func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
+	if game.ShotTelemetry == nil {
+		return fmt.Errorf("shot telemetry was not enabled for game %d", game.GameID)
+	}
+
+	file, err := os.Create(filename)
+	if err != nil {
+		return fmt.Errorf("create shot telemetry file %s: %w", filename, err)
+	}
+
+	rows := [][]string{{
+		"game_id", "shot_number", "play_number", "period", "time_on_clock_seconds", "zone",
+		"is_college_game", "is_shootout", "team_id", "shooter_id", "goalie_id", "credited_assister_id",
+		"shot_type", "team_name", "momentum", "consecutive_passes", "effective_passes", "one_timer_modifier",
+		"shot_quality_checked", "shot_bonus", "outcome",
+	}}
+	for _, shot := range game.ShotTelemetry.Shots {
+		playNumber := ""
+		if shot.PlayNumber > 0 {
+			playNumber = strconv.Itoa(shot.PlayNumber)
+		}
+		assisterID := ""
+		if shot.AssistingPlayerID > 0 {
+			assisterID = strconv.FormatUint(uint64(shot.AssistingPlayerID), 10)
+		}
+		shotType := "long"
+		if shot.IsCloseShot {
+			shotType = "close"
+		}
+		shotBonus := ""
+		if shot.ShotQualityChecked {
+			shotBonus = strconv.FormatFloat(shot.ShotBonus, 'g', -1, 64)
+		}
+		rows = append(rows, []string{
+			strconv.FormatUint(uint64(shot.GameID), 10), strconv.Itoa(shot.ShotNumber), playNumber,
+			strconv.Itoa(int(shot.Period)), strconv.Itoa(int(shot.TimeOnClock)), shot.Zone,
+			strconv.FormatBool(shot.IsCollegeGame), strconv.FormatBool(shot.IsShootout),
+			strconv.FormatUint(uint64(shot.TeamID), 10), strconv.FormatUint(uint64(shot.ShooterID), 10),
+			strconv.FormatUint(uint64(shot.GoalieID), 10), assisterID, shotType,
+			shot.TeamName,
+			strconv.FormatFloat(shot.Momentum, 'g', -1, 64), strconv.Itoa(int(shot.ConsecutivePasses)),
+			strconv.Itoa(int(shot.EffectivePasses)), strconv.FormatFloat(shot.OneTimerMod, 'g', -1, 64),
+			strconv.FormatBool(shot.ShotQualityChecked), shotBonus, shot.Outcome,
+		})
+	}
+
+	writer := csv.NewWriter(file)
+	writeErr := writer.WriteAll(rows)
+	closeErr := file.Close()
+	if writeErr != nil {
+		return fmt.Errorf("write shot telemetry file %s: %w", filename, writeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close shot telemetry file %s: %w", filename, closeErr)
+	}
+	return nil
+}
