@@ -948,6 +948,13 @@ func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckC
 	// Logger(reboundingPlayer.FirstName + " " + reboundingPlayer.LastName + " gets the puck for " + reboundingPlayer.Team + " on the rebound!")
 }
 
+func getShotModifiers(shooter, goalie *GamePlayer, isCloseShot bool) (accuracy, power, goalieMod, goalKeepingMod float64) {
+	if isCloseShot {
+		return shooter.CloseShotAccMod, shooter.CloseShotPowerMod, goalie.StrengthMod, goalie.GoalkeepingMod
+	}
+	return shooter.LongShotAccMod, shooter.LongShotPowerMod, goalie.AgilityMod, goalie.GoalieVisionMod
+}
+
 func HandleShot(gs *GameState, isCloseShot bool) {
 	pb := gs.PuckCarrier
 	if pb == nil {
@@ -958,22 +965,10 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 	goalie := &GamePlayer{}
 	goalieStrategy := gs.GetLineStrategy(!isHome, 3)
 	goalie = goalieStrategy.Players[0]
-	accuracy := 0
-	power := 0
-	goalieMod := 0.0
-	goalKeepingMod := 0.0
+	accuracy, power, goalieMod, goalKeepingMod := getShotModifiers(pb, goalie, isCloseShot)
 	eventTypeID := SlapshotCheckID
-	if isCloseShot {
-		accuracy = int(pb.CloseShotAccMod)
-		power = int(pb.CloseShotPowerMod)
-		goalieMod = goalie.StrengthMod
-		goalKeepingMod = goalie.GoalkeepingMod
-	} else {
+	if !isCloseShot {
 		eventTypeID = WristshotCheckID
-		accuracy = int(pb.LongShotAccMod)
-		power = int(pb.LongShotPowerMod)
-		goalieMod = goalie.AgilityMod
-		goalKeepingMod = float64(goalie.GoalieVision)
 	}
 
 	var telemetry ShotTelemetry
@@ -1027,7 +1022,7 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 			return
 		}
 	}
-	accuracyCheck := CalculateAccuracy(float64(accuracy), isCloseShot)
+	accuracyCheck := CalculateAccuracy(accuracy, isCloseShot)
 	if !accuracyCheck {
 		// Might need to record who gets the rebound...
 		telemetry.Outcome = "missed"
@@ -1057,7 +1052,7 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 	shotBonus := calculateMomentumShotBonus(float64(pb.OneTimerMod), gs.Momentum)
 	telemetry.ShotQualityChecked = true
 	telemetry.ShotBonus = shotBonus
-	shotAttempt := CalculateShot(float64(power),
+	shotAttempt := CalculateShot(power,
 		shotBonus,
 		goalKeepingMod,
 		goalieMod, baseCheck)
@@ -1080,7 +1075,7 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 			HandleInjuryEvent(gs, PuckContact, goalie)
 		}
 
-		if defender.IsInjured {
+		if goalie.IsInjured {
 			switch gs.PuckLocation {
 			case HomeGoal:
 				gs.SetNewZone(HomeZone)
@@ -1115,16 +1110,13 @@ func HandleShootoutAttempt(gs *GameState) {
 	goalie = goalieStrategy.Players[0]
 	slapPower := pb.CloseShotAccuracy + pb.CloseShotPower
 	wsPower := pb.LongShotPower + pb.LongShotAccuracy
-	accuracy := int(pb.CloseShotAccMod)
-	power := int(pb.CloseShotPowerMod)
 	isSlapshot := true
 	eventID := CSShootoutID
 	if wsPower > slapPower {
 		eventID = WSShootoutID
 		isSlapshot = false
-		accuracy = int(pb.LongShotAccMod)
-		power = int(pb.LongShotPowerMod)
 	}
+	accuracy, power, goalieMod, goalKeepingMod := getShotModifiers(pb, goalie, isSlapshot)
 
 	var telemetry ShotTelemetry
 	if gs.ShotTelemetry != nil {
@@ -1132,7 +1124,7 @@ func HandleShootoutAttempt(gs *GameState) {
 		defer gs.recordShotTelemetry(&telemetry)
 	}
 
-	accuracyCheck := CalculateAccuracy(float64(accuracy), isSlapshot)
+	accuracyCheck := CalculateAccuracy(accuracy, isSlapshot)
 	if !accuracyCheck {
 		telemetry.Outcome = "missed"
 		telemetry.PlayNumber = len(gs.Collector.PlayByPlays) + 1
@@ -1140,18 +1132,11 @@ func HandleShootoutAttempt(gs *GameState) {
 		return
 	}
 
-	goalieMod := goalie.StrengthMod
-	goalKeepingMod := goalie.GoalkeepingMod
-	if !isSlapshot {
-		goalieMod = goalie.AgilityMod
-		goalKeepingMod = goalie.GoalieVisionMod
-	}
-
 	baseCheck := 12.0
 	shotBonus := 0.5 * float64(pb.OneTimerMod) * ShootoutMomenumModifier
 	telemetry.ShotQualityChecked = true
 	telemetry.ShotBonus = shotBonus
-	shotAttempt := CalculateShot(float64(power),
+	shotAttempt := CalculateShot(power,
 		shotBonus,
 		goalKeepingMod,
 		goalieMod, baseCheck)

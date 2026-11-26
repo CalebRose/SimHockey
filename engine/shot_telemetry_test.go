@@ -190,3 +190,67 @@ func TestShotTelemetrySaved(t *testing.T) {
 		t.Fatal("saved shot linked to the wrong play")
 	}
 }
+
+func TestShotModifiersPreserveFractionalAttributes(t *testing.T) {
+	shooter := &GamePlayer{
+		CloseShotAccMod: 0.91, CloseShotPowerMod: 1.27,
+		LongShotAccMod: 1.53, LongShotPowerMod: 2.08,
+	}
+	goalie := &GamePlayer{
+		StrengthMod: 0.74, AgilityMod: 1.16,
+		GoalkeepingMod: 1.42, GoalieVisionMod: 1.89,
+	}
+
+	accuracy, power, goalieMod, goalKeepingMod := getShotModifiers(shooter, goalie, true)
+	if accuracy != shooter.CloseShotAccMod || power != shooter.CloseShotPowerMod ||
+		goalieMod != goalie.StrengthMod || goalKeepingMod != goalie.GoalkeepingMod {
+		t.Fatalf("close-shot modifiers = %v/%v/%v/%v", accuracy, power, goalieMod, goalKeepingMod)
+	}
+
+	accuracy, power, goalieMod, goalKeepingMod = getShotModifiers(shooter, goalie, false)
+	if accuracy != shooter.LongShotAccMod || power != shooter.LongShotPowerMod ||
+		goalieMod != goalie.AgilityMod || goalKeepingMod != goalie.GoalieVisionMod {
+		t.Fatalf("long-shot modifiers = %v/%v/%v/%v", accuracy, power, goalieMod, goalKeepingMod)
+	}
+}
+
+func TestHandleShotSavedWithoutBlockingDefender(t *testing.T) {
+	gs := shotTelemetryFixture(true)
+	gs.AwayStrategy.Forwards[0].Players = nil
+	gs.AwayStrategy.Defenders[0].Players = nil
+	gs.PuckCarrier.CloseShotAccMod = 1e9
+	gs.PuckCarrier.CloseShotPowerMod = 1e9
+	goalie := gs.AwayStrategy.Goalies[0].Players[0]
+	goalie.StrengthMod = 1e12
+	goalie.GoalkeepingMod = 1e12
+
+	HandleShot(&gs, true)
+
+	if len(gs.ShotTelemetry.Shots) != 1 || gs.ShotTelemetry.Shots[0].Outcome != "saved" {
+		t.Fatalf("shot without a blocking defender was not saved: %+v", gs.ShotTelemetry.Shots)
+	}
+}
+
+func TestHandleShotUsesGoalieInjuryState(t *testing.T) {
+	gs := shotTelemetryFixture(true)
+	shooter := gs.PuckCarrier
+	shooter.Position = "C"
+	homeWinger := &GamePlayer{ID: 12, BasePlayer: structs.BasePlayer{TeamID: 1}}
+	awayCenter := &GamePlayer{
+		ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, Position: "C"},
+		ShotblockingMod: -0.99,
+	}
+	awayWinger := &GamePlayer{ID: 23, BasePlayer: structs.BasePlayer{TeamID: 2}, ShotblockingMod: -0.99}
+	gs.HomeStrategy.Forwards[0].Players = []*GamePlayer{shooter, homeWinger}
+	gs.AwayStrategy.Forwards[0].Players = []*GamePlayer{awayCenter, awayWinger}
+	goalie := gs.AwayStrategy.Goalies[0].Players[0]
+	goalie.IsInjured = true
+	goalie.StrengthMod = 1e12
+	goalie.GoalkeepingMod = 1e12
+
+	HandleShot(&gs, true)
+
+	if gs.PuckCarrier == goalie {
+		t.Fatal("an injured goalie kept the puck after a save instead of stopping play")
+	}
+}
