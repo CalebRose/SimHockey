@@ -2,27 +2,33 @@ package engine
 
 // ShotTelemetry records the state at the start of an attempt and its eventual outcome.
 type ShotTelemetry struct {
-	GameID             uint
-	ShotNumber         int
-	Period             uint8
-	TimeOnClock        uint16
-	Zone               string
-	IsCollegeGame      bool
-	IsShootout         bool
-	TeamID             uint
-	TeamName           string
-	ShooterID          uint
-	GoalieID           uint
-	AssistingPlayerID  uint
-	IsCloseShot        bool
-	Momentum           float64
-	ConsecutivePasses  uint8
-	EffectivePasses    uint8
-	OneTimerMod        float64
-	ShotBonus          float64
-	ShotQualityChecked bool
-	Outcome            string
-	PlayNumber         int
+	GameID                uint
+	ShotNumber            int
+	Period                uint8
+	TimeOnClock           uint16
+	Zone                  string
+	IsCollegeGame         bool
+	IsShootout            bool
+	TeamID                uint
+	TeamName              string
+	ShooterID             uint
+	GoalieID              uint
+	AssistingPlayerID     uint
+	IsCloseShot           bool
+	Momentum              float64
+	ConsecutivePasses     uint8
+	EffectivePasses       uint8
+	ZeroPassStreakBefore  uint
+	ZeroPassStreakAfter   uint
+	CounterAttackChecked  bool
+	CounterAttackChance   float64
+	CounterAttack         bool
+	CounterAttackNextZone string
+	OneTimerMod           float64
+	ShotBonus             float64
+	ShotQualityChecked    bool
+	Outcome               string
+	PlayNumber            int
 }
 
 type ShotTelemetryCollector struct {

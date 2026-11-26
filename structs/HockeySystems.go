@@ -25,7 +25,7 @@ type ZoneModifiers struct {
 	AgilityBonus    int8 // Bonus to agility/movement
 	StickCheckBonus int8 // Bonus to stick checking
 	BodyCheckBonus  int8 // Bonus to body checking
-	TurnoverChance  int8 // Modifier to turnover probability
+	TurnoverChance  int8 // Negative offense or positive defense increases turnover pressure
 }
 
 // OffensiveSystemType represents the offensive systems
@@ -86,7 +86,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 			AttackingZone: ZoneModifiers{
 				ShotBonus:       int8(4 * baseIntensity),
 				StickCheckBonus: int8(2 * baseIntensity), // Aggressive forechecking includes puck battles
-				TurnoverChance:  int8(5 * baseIntensity),
+				TurnoverChance:  int8(-5 * baseIntensity),
 			},
 			NeutralZone: ZoneModifiers{
 				AgilityBonus:    int8(4 * baseIntensity),

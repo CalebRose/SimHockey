@@ -61,6 +61,30 @@ func TestMomentumPossessionChanges(t *testing.T) {
 		baseline, regularGain, longGain, breakawayGain)
 }
 
+func TestAgilityDefenseBypass(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		roll              int
+		agility, momentum float64
+		wantBypass        bool
+	}{
+		{"low momentum", 7, 1, -1, false},
+		{"higher momentum", 7, 1, 1, true},
+		{"low agility", 7, 0, 0, false},
+		{"higher agility", 7, 2, 0, true},
+		{"threshold is exclusive", 7, 1, 0, false},
+		{"critical failure", CritFail, 100, 100, false},
+		{"critical success", CritSuccess, -100, -100, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := bypassesAgilityDefense(tc.roll, tc.agility, tc.momentum); got != tc.wantBypass {
+				t.Errorf("bypassesAgilityDefense(%d, %v, %v) = %v, want %v",
+					tc.roll, tc.agility, tc.momentum, got, tc.wantBypass)
+			}
+		})
+	}
+}
+
 func TestPossessionWithoutPassDoesNotAddMomentumOrAssist(t *testing.T) {
 	first := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: 1}, PassMod: 1}
 	teammate := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: 1}}
@@ -110,13 +134,17 @@ func TestFaceoffClearsPassingContext(t *testing.T) {
 	gs := GameState{
 		HomeTeamID: 1, AwayTeamID: 2, PuckCarrier: homeCenter,
 		Momentum: initialMomentum + 1, ConsecutivePasses: 3, AssistingPlayer: homeSkater,
-		HomeStrategy: GamePlaybook{Forwards: []LineStrategy{{Players: []*GamePlayer{homeCenter}}}, Defenders: []LineStrategy{{Players: []*GamePlayer{homeSkater}}}},
-		AwayStrategy: GamePlaybook{Forwards: []LineStrategy{{Players: []*GamePlayer{awayCenter}}}, Defenders: []LineStrategy{{Players: []*GamePlayer{awaySkater}}}},
+		HomeStrategy:        GamePlaybook{Forwards: []LineStrategy{{Players: []*GamePlayer{homeCenter}}}, Defenders: []LineStrategy{{Players: []*GamePlayer{homeSkater}}}},
+		AwayStrategy:        GamePlaybook{Forwards: []LineStrategy{{Players: []*GamePlayer{awayCenter}}}, Defenders: []LineStrategy{{Players: []*GamePlayer{awaySkater}}}},
+		zeroPassShotStreaks: map[uint16]uint{1: 2, 2: 3},
 	}
 	HandleFaceoff(&gs)
 	if gs.PuckCarrier.ID == 0 || gs.Momentum != initialMomentum || gs.ConsecutivePasses != 0 || gs.AssistingPlayer.ID != 0 {
 		t.Fatalf("faceoff did not clear passing context: carrier=%d momentum=%v passes=%d assister=%d",
 			gs.PuckCarrier.ID, gs.Momentum, gs.ConsecutivePasses, gs.AssistingPlayer.ID)
+	}
+	if gs.zeroPassShotStreaks[1] != 2 || gs.zeroPassShotStreaks[2] != 3 {
+		t.Fatal("faceoff changed team zero-pass shot streaks")
 	}
 }
 
@@ -181,6 +209,56 @@ func TestOffensiveGuardUsesSystemAdjustedWeights(t *testing.T) {
 	weights := calculateOffensiveEventWeights(&gs)
 	if weights.ShotWeight != 32 || weights.PassWeight != 8 {
 		t.Fatalf("system-adjusted weights = %d/%d, want capped 32/8", weights.ShotWeight, weights.PassWeight)
+	}
+}
+
+func TestTurnoverPressureInEventWeightsAndCounterChance(t *testing.T) {
+	player := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: 1}}
+	gs := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, PuckCarrier: player, PuckLocation: AwayZone,
+		HomeStrategy: GamePlaybook{Gameplan: structs.BaseGameplan{
+			OffensiveSystem: uint8(structs.Offensive212Forecheck), OffensiveIntensity: 5,
+		}},
+	}
+	weights := EventWeights{StickCheckWeight: 10, BodyCheckWeight: 10}
+	ApplySystemModifiersToEventWeights(&gs, &weights)
+	if weights.StickCheckWeight != 15 {
+		t.Fatalf("2-1-2 turnover pressure yielded stick-check weight %d, want 15", weights.StickCheckWeight)
+	}
+	defender := &GamePlayer{AgilityMod: 2, PassMod: 1}
+	if got := blockedShotCounterChance(&gs, defender); got != 31 {
+		t.Fatalf("counter chance = %v, want 31", got)
+	}
+
+	gs.PuckCarrier = &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: 2}}
+	gs.PuckLocation = HomeZone
+	gs.AwayStrategy.Gameplan = gs.HomeStrategy.Gameplan
+	gs.HomeStrategy.Gameplan = structs.BaseGameplan{}
+	weights = EventWeights{StickCheckWeight: 10, BodyCheckWeight: 10}
+	ApplySystemModifiersToEventWeights(&gs, &weights)
+	if weights.StickCheckWeight != 15 || blockedShotCounterChance(&gs, defender) != 31 {
+		t.Fatal("away offense did not receive the same turnover pressure")
+	}
+
+	gs.PuckCarrier = player
+	gs.AwayStrategy.Gameplan = structs.BaseGameplan{}
+	gs.HomeStrategy.Gameplan.OffensiveSystem = 0
+	gs.AwayStrategy.Gameplan.DefensiveSystem = uint8(structs.DefensiveNeutralTrap)
+	gs.AwayStrategy.Gameplan.DefensiveIntensity = 5
+	gs.PuckLocation = NeutralZone
+	weights = EventWeights{StickCheckWeight: 10, BodyCheckWeight: 10}
+	ApplySystemModifiersToEventWeights(&gs, &weights)
+	if weights.StickCheckWeight != 19 {
+		t.Fatalf("neutral trap stick-check weight = %d, want 19", weights.StickCheckWeight)
+	}
+	if got := blockedShotCounterChance(&gs, defender); got != 30 {
+		t.Fatalf("neutral trap counter chance = %v, want 30", got)
+	}
+	if got := blockedShotCounterChance(&gs, &GamePlayer{AgilityMod: 100, PassMod: 100}); got != 60 {
+		t.Fatalf("counter chance upper bound = %v, want 60", got)
+	}
+	if got := blockedShotCounterChance(&gs, &GamePlayer{AgilityMod: -100, PassMod: -100}); got != 0 {
+		t.Fatalf("counter chance lower bound = %v, want 0", got)
 	}
 }
 

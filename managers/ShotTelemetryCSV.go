@@ -23,7 +23,8 @@ func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
 		"game_id", "shot_number", "play_number", "period", "time_on_clock_seconds", "zone",
 		"is_college_game", "is_shootout", "team_id", "shooter_id", "goalie_id", "credited_assister_id",
 		"shot_type", "team_name", "momentum", "consecutive_passes", "effective_passes", "one_timer_modifier",
-		"shot_quality_checked", "shot_bonus", "outcome",
+		"shot_quality_checked", "shot_bonus", "outcome", "zero_pass_streak_before", "zero_pass_streak_after",
+		"counter_attack_checked", "counter_attack_chance", "counter_attack", "counter_attack_next_zone",
 	}}
 	for _, shot := range game.ShotTelemetry.Shots {
 		playNumber := ""
@@ -42,6 +43,16 @@ func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
 		if shot.ShotQualityChecked {
 			shotBonus = strconv.FormatFloat(shot.ShotBonus, 'g', -1, 64)
 		}
+		streakBefore, streakAfter := "", ""
+		if !shot.IsShootout {
+			streakBefore = strconv.FormatUint(uint64(shot.ZeroPassStreakBefore), 10)
+			streakAfter = strconv.FormatUint(uint64(shot.ZeroPassStreakAfter), 10)
+		}
+		counterChance, counterAttack := "", ""
+		if shot.CounterAttackChecked {
+			counterChance = strconv.FormatFloat(shot.CounterAttackChance, 'g', -1, 64)
+			counterAttack = strconv.FormatBool(shot.CounterAttack)
+		}
 		rows = append(rows, []string{
 			strconv.FormatUint(uint64(shot.GameID), 10), strconv.Itoa(shot.ShotNumber), playNumber,
 			strconv.Itoa(int(shot.Period)), strconv.Itoa(int(shot.TimeOnClock)), shot.Zone,
@@ -51,7 +62,8 @@ func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
 			shot.TeamName,
 			strconv.FormatFloat(shot.Momentum, 'g', -1, 64), strconv.Itoa(int(shot.ConsecutivePasses)),
 			strconv.Itoa(int(shot.EffectivePasses)), strconv.FormatFloat(shot.OneTimerMod, 'g', -1, 64),
-			strconv.FormatBool(shot.ShotQualityChecked), shotBonus, shot.Outcome,
+			strconv.FormatBool(shot.ShotQualityChecked), shotBonus, shot.Outcome, streakBefore, streakAfter,
+			strconv.FormatBool(shot.CounterAttackChecked), counterChance, counterAttack, shot.CounterAttackNextZone,
 		})
 	}
 

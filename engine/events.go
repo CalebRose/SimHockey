@@ -390,6 +390,10 @@ func handleDefenseCheck(gs *GameState, isStickCheck bool) {
 	}
 }
 
+func bypassesAgilityDefense(roll int, agilityMod, momentumMod float64) bool {
+	return roll != CritFail && (roll == CritSuccess || float64(roll)+agilityMod+momentumMod > EasyReq)
+}
+
 func handleAgilityCheck(gs *GameState) {
 	// Get Current Zone
 	nextZone := getNextZone(gs)
@@ -399,12 +403,10 @@ func handleAgilityCheck(gs *GameState) {
 	momentumMod := gs.Momentum
 	critCheck := util.GenerateIntFromRange(1, 20)
 	secondsConsumed := util.GenerateIntFromRange(1, 4)
-	defenseCheck := true
+	defenseCheck := !bypassesAgilityDefense(critCheck, agilityMod, momentumMod)
 	isBreakaway := false
 	if critCheck == CritFail {
 		secondsConsumed += 3
-	} else if critCheck == CritSuccess || float64(critCheck) > EasyReq+agilityMod+momentumMod {
-		defenseCheck = false
 	}
 	if critCheck == CritSuccess {
 		isBreakaway = true
@@ -955,6 +957,12 @@ func getShotModifiers(shooter, goalie *GamePlayer, isCloseShot bool) (accuracy, 
 	return shooter.LongShotAccMod, shooter.LongShotPowerMod, goalie.AgilityMod, goalie.GoalieVisionMod
 }
 
+func blockedShotCounterChance(gs *GameState, defender *GamePlayer) float64 {
+	offense, defense := getPossessionZoneModifiers(gs)
+	chance := 20 + 2*(defender.AgilityMod+defender.PassMod) + float64(turnoverPressure(offense, defense))
+	return max(0, min(60, chance))
+}
+
 func HandleShot(gs *GameState, isCloseShot bool) {
 	pb := gs.PuckCarrier
 	if pb == nil {
@@ -971,14 +979,29 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 		eventTypeID = WristshotCheckID
 	}
 
+	streakBefore := gs.zeroPassShotStreaks[pb.TeamID]
+	streakAfter := streakBefore
+	if gs.ConsecutivePasses == 0 {
+		if gs.zeroPassShotStreaks == nil {
+			gs.zeroPassShotStreaks = make(map[uint16]uint)
+		}
+		streakAfter++
+		gs.zeroPassShotStreaks[pb.TeamID] = streakAfter
+	}
+
 	var telemetry ShotTelemetry
 	if gs.ShotTelemetry != nil {
 		telemetry = gs.startShotTelemetry(pb, goalie, isCloseShot, false)
+		telemetry.ZeroPassStreakBefore = streakBefore
+		telemetry.ZeroPassStreakAfter = streakAfter
 		defer gs.recordShotTelemetry(&telemetry)
 	}
 
+	counterAttack := false
 	defer func() {
-		gs.ResetMomentum()
+		if !counterAttack {
+			gs.ResetMomentum()
+		}
 		gs.ConsecutivePasses = 0
 		gs.AssistingPlayer = &GamePlayer{}
 	}()
@@ -1016,9 +1039,25 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 
 			pb.AddShot(false, false, false, false, gs.Period > 3)
 			defender.AddShotBlocked()
+			chance := blockedShotCounterChance(gs, defender)
+			counterAttack = util.GenerateFloatFromRange(0, 100) < chance
+			telemetry.CounterAttackChecked = true
+			telemetry.CounterAttackChance = chance
+			telemetry.CounterAttack = counterAttack
+			nextZone := ""
+			var nextZoneID uint8
+			if counterAttack {
+				nextZone = getNextZoneForTeam(gs.PuckLocation, isHomeTeam(uint(defender.TeamID), gs.HomeTeamID))
+				_, nextZoneID = getZoneID(nextZone, gs.HomeTeamID, gs.AwayTeamID)
+				telemetry.CounterAttackNextZone = nextZone
+			}
 			telemetry.PlayNumber = len(gs.Collector.PlayByPlays) + 1
-			RecordPlay(gs, eventTypeID, ShotBlockedID, 0, 0, 0, 0, 0, 0, false, pb.ID, 0, 0, defender.ID, goalie.ID, false)
+			RecordPlay(gs, eventTypeID, ShotBlockedID, nextZoneID, 0, 0, 0, 0, 0, false, pb.ID, 0, 0, defender.ID, goalie.ID, false)
 			gs.SetPuckBearer(defender, false, false)
+			if counterAttack {
+				gs.SetNewZone(nextZone)
+				gs.AddMomentum(0.75)
+			}
 			return
 		}
 	}

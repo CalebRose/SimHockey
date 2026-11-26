@@ -52,6 +52,7 @@ type GameState struct {
 	Collector             structs.PbPCollector
 	ShotTelemetry         *ShotTelemetryCollector `json:"-"`
 	InjuryLog             []Injury
+	zeroPassShotStreaks   map[uint16]uint
 }
 
 type PowerPlayState struct {
@@ -196,6 +197,10 @@ func (gs *GameState) SetFaceoffOnCenterIce(check bool) {
 	gs.FaceoffOnCenterIce = check
 }
 
+func (gs *GameState) AddMomentum(bonus float64) {
+	gs.Momentum += bonus
+}
+
 func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool) {
 	// Set puck state based on context
 	if player.ID == 0 {
@@ -215,6 +220,7 @@ func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool
 			gs.ConsecutivePasses = 0
 			gs.AssistingPlayer = &GamePlayer{}
 		} else if isPass && gs.PuckCarrier.ID != player.ID {
+			delete(gs.zeroPassShotStreaks, player.TeamID)
 			gs.Momentum += gs.GetMomentumBonus()
 			if isLongerPass {
 				gs.Momentum += .05

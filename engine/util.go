@@ -27,13 +27,13 @@ func calculateMomentumShotBonus(oneTimerModifier, momentum float64) float64 {
 func CalculateAccuracy(accuracyModifier float64, isCloseShot bool) bool {
 	max := 20.0
 	min := 1.0
-	req := SlightlyDiffReq
-	if isCloseShot {
-		req = BaseReq
-	}
+	req := DiffReq
+	// if isCloseShot {
+	// 	req = SlightlyDiffReq
+	// }
 	adjAccuracy := calculateModifier(accuracyModifier, ScaleFactor)
 	accuracyCheck := util.GenerateFloatFromRange(min, max)
-	return accuracyCheck < req+adjAccuracy
+	return req < accuracyCheck+adjAccuracy
 }
 
 func CalculateShotBlock(shotblockModifier float64) bool {
@@ -335,10 +335,11 @@ func isHomeTeam(teamID, ht uint) bool {
 }
 
 func getNextZone(gs *GameState) string {
-	currentZone := gs.PuckLocation
+	return getNextZoneForTeam(gs.PuckLocation, isHomeTeam(uint(gs.PuckCarrier.TeamID), gs.HomeTeamID))
+}
+
+func getNextZoneForTeam(currentZone string, isHT bool) string {
 	nextZone := NeutralZone
-	pb := gs.PuckCarrier
-	isHT := isHomeTeam(uint(pb.TeamID), gs.HomeTeamID)
 	if isHT && currentZone == NeutralZone {
 		nextZone = AwayZone
 	} else if isHT && currentZone == AwayZone {
