@@ -222,6 +222,11 @@ func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool
 		} else if isPass && gs.PuckCarrier.ID != player.ID {
 			delete(gs.zeroPassShotStreaks, player.TeamID)
 			gs.Momentum += gs.GetMomentumBonus()
+			gameplan := gs.GetPlaybook(isHomeTeam(uint(player.TeamID), gs.HomeTeamID)).Gameplan
+			switch structs.OffensiveSystemType(gameplan.OffensiveSystem) {
+			case structs.OffensiveCycleGame, structs.OffensiveUmbrella, structs.OffensiveEastWestMotion:
+				gs.Momentum += 0.05 * float64(gameplan.OffensiveIntensity) / 5
+			}
 			if isLongerPass {
 				gs.Momentum += .05
 			}

@@ -61,6 +61,101 @@ func TestMomentumPossessionChanges(t *testing.T) {
 		baseline, regularGain, longGain, breakawayGain)
 }
 
+func TestPassingSystemMomentumBonus(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		system    structs.OffensiveSystemType
+		intensity uint8
+		home      bool
+		longPass  bool
+		wantBonus float64
+	}{
+		{"home cycle medium", structs.OffensiveCycleGame, 5, true, false, 0.05},
+		{"away umbrella low", structs.OffensiveUmbrella, 1, false, false, 0.01},
+		{"home east-west high", structs.OffensiveEastWestMotion, 10, true, false, 0.10},
+		{"away cycle long pass", structs.OffensiveCycleGame, 5, false, true, 0.10},
+		{"zero intensity", structs.OffensiveUmbrella, 0, true, false, 0},
+		{"other system", structs.OffensiveQuickTransition, 10, false, false, 0},
+		{"unknown system", 0, 5, true, false, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			teamID := uint16(1)
+			if !tc.home {
+				teamID = 2
+			}
+			passer := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: teamID}, PassMod: 1}
+			receiver := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: teamID}}
+			plan := structs.BaseGameplan{OffensiveSystem: uint8(tc.system), OffensiveIntensity: tc.intensity}
+			otherPlan := structs.BaseGameplan{OffensiveSystem: uint8(structs.OffensiveUmbrella), OffensiveIntensity: 10}
+			gs := GameState{
+				HomeTeamID: 1, AwayTeamID: 2, PuckCarrier: passer, Momentum: initialMomentum,
+				zeroPassShotStreaks: map[uint16]uint{teamID: 3},
+				HomeStrategy:        GamePlaybook{Gameplan: otherPlan},
+				AwayStrategy:        GamePlaybook{Gameplan: otherPlan},
+			}
+			if tc.home {
+				gs.HomeStrategy.Gameplan = plan
+			} else {
+				gs.AwayStrategy.Gameplan = plan
+			}
+			gs.SetPuckBearer(receiver, tc.longPass, true)
+			want := initialMomentum + 0.2 + tc.wantBonus
+			if math.Abs(gs.Momentum-want) > 1e-12 {
+				t.Fatalf("momentum = %v, want %v", gs.Momentum, want)
+			}
+			if gs.PuckCarrier != receiver || gs.AssistingPlayer != passer ||
+				gs.ConsecutivePasses != 1 || gs.zeroPassShotStreaks[teamID] != 0 {
+				t.Fatal("completed pass did not preserve possession, assist, or streak behavior")
+			}
+		})
+	}
+}
+
+func TestPassingSystemBonusRequiresCompletedPass(t *testing.T) {
+	passer := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: 1}, PassMod: 1}
+	teammate := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: 1}}
+	opponent := &GamePlayer{ID: 3, BasePlayer: structs.BasePlayer{TeamID: 2}}
+	gs := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, PuckCarrier: passer, Momentum: initialMomentum,
+		HomeStrategy: GamePlaybook{Gameplan: structs.BaseGameplan{
+			OffensiveSystem: uint8(structs.OffensiveCycleGame), OffensiveIntensity: 10,
+		}},
+	}
+	gs.SetPuckBearer(passer, false, true)
+	if gs.Momentum != initialMomentum {
+		t.Fatal("same-player possession gained pass momentum")
+	}
+	gs.SetPuckBearer(teammate, false, false)
+	if gs.Momentum != initialMomentum {
+		t.Fatal("non-pass possession gained pass momentum")
+	}
+	gs.SetPuckBearer(opponent, false, true)
+	if gs.Momentum != initialMomentum || gs.ConsecutivePasses != 0 {
+		t.Fatal("turnover gained pass momentum")
+	}
+}
+
+func TestPassingSystemBonusFeedsShotTelemetry(t *testing.T) {
+	gs := shotTelemetryFixture(true)
+	gs.HomeStrategy.Gameplan = structs.BaseGameplan{
+		OffensiveSystem: uint8(structs.OffensiveUmbrella), OffensiveIntensity: 5,
+	}
+	gs.PuckCarrier.PassMod = 1
+	gs.Momentum = initialMomentum
+	gs.ConsecutivePasses = 0
+	receiver := &GamePlayer{
+		ID: 12, BasePlayer: structs.BasePlayer{TeamID: 1},
+		OneTimerMod: 2, CloseShotAccMod: 1e9, CloseShotPowerMod: 1e9,
+	}
+	gs.SetPuckBearer(receiver, false, true)
+	HandleShot(&gs, true)
+	shot := gs.ShotTelemetry.Shots[0]
+	if !shot.ShotQualityChecked || math.Abs(shot.Momentum-(initialMomentum+0.25)) > 1e-12 ||
+		math.Abs(shot.ShotBonus-0.375) > 1e-12 || shot.ConsecutivePasses != 1 {
+		t.Fatalf("shot did not capture passing-system momentum: %+v", shot)
+	}
+}
+
 func TestAgilityDefenseBypass(t *testing.T) {
 	for _, tc := range []struct {
 		name              string

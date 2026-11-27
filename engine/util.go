@@ -37,9 +37,23 @@ func CalculateAccuracy(accuracyModifier float64, isCloseShot bool) bool {
 }
 
 func CalculateShotBlock(shotblockModifier float64) bool {
+	return calculateShotBlockWithStreak(shotblockModifier, 0)
+}
+
+func shotBlockChance(shotblockModifier float64, previousZeroPassShots uint) float64 {
 	adjShotBlock := calculateModifier(shotblockModifier, ScaleFactor)
+	// The uniform block roll spans 19 units, from 1 inclusive to 20 exclusive.
+	baseChance := max(0, min(1, (20-ToughReq+adjShotBlock)/19))
+	streakBonus := float64(min(previousZeroPassShots, 4)) * 0.04
+	return min(1, baseChance+streakBonus)
+}
+
+func calculateShotBlockWithStreak(shotblockModifier float64, previousZeroPassShots uint) bool {
 	dr := util.GenerateFloatFromRange(1, 20)
-	return dr+adjShotBlock >= ToughReq
+	if previousZeroPassShots == 0 {
+		return dr+calculateModifier(shotblockModifier, ScaleFactor) >= ToughReq
+	}
+	return dr >= 20-19*shotBlockChance(shotblockModifier, previousZeroPassShots)
 }
 
 func CalculateFaceoff(homeFaceoffMod, awayFaceoffMod float64) bool {

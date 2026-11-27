@@ -163,6 +163,118 @@ func TestZeroPassStreakTrackedWithoutTelemetry(t *testing.T) {
 	}
 }
 
+func TestShotBlockChanceByZeroPassStreak(t *testing.T) {
+	base := 3.0 / 19.0
+	for _, tc := range []struct {
+		name     string
+		modifier float64
+		streak   uint
+		want     float64
+	}{
+		{"first shot", 0, 0, base},
+		{"second shot", 0, 1, base + 0.04},
+		{"third shot", 0, 2, base + 0.08},
+		{"below cap", 0, 3, base + 0.12},
+		{"cap", 0, 4, base + 0.16},
+		{"above cap", 0, 5, base + 0.16},
+		{"maximum streak", 0, ^uint(0), base + 0.16},
+		{"zero baseline", -0.99, 1, 0.04},
+		{"total chance capped", math.Exp((19*0.9-3)/ScaleFactor) - 1, 4, 1},
+		{"certain block", 1e9, 4, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := shotBlockChance(tc.modifier, tc.streak)
+			if math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("block chance = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestShotBlockRollUsesAdjustedChance(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, tc := range []struct {
+		modifier  float64
+		streak    uint
+		threshold float64
+	}{
+		{0, 0, 17},
+		{0, 1, 17 - 19*0.04},
+		{0, 3, 17 - 19*0.12},
+		{0, 4, 17 - 19*0.16},
+		{0, 5, 17 - 19*0.16},
+		{0, 10, 17 - 19*0.16},
+		{-0.99, 1, 20 - 19*0.04},
+		{1e9, 4, 1},
+	} {
+		for seed := int64(1); seed <= 256; seed++ {
+			roll := 1 + 19*rand.New(rand.NewSource(seed)).Float64()
+			rand.Seed(seed)
+			if got, want := calculateShotBlockWithStreak(tc.modifier, tc.streak), roll >= tc.threshold; got != want {
+				t.Fatalf("modifier %v streak %d seed %d: block = %t, want %t",
+					tc.modifier, tc.streak, seed, got, want)
+			}
+		}
+	}
+}
+
+func TestShotBlockUsesShootingTeamPriorStreak(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	newGame := func(ownStreak, opponentStreak uint, completedPass bool) GameState {
+		gs := shotTelemetryFixture(true)
+		gs.ConsecutivePasses = 0
+		gs.zeroPassShotStreaks = map[uint16]uint{1: ownStreak, 2: opponentStreak}
+		gs.AwayStrategy.Forwards[0].Players = []*GamePlayer{{
+			ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, InjuryRating: 255},
+		}}
+		if completedPass {
+			teammate := &GamePlayer{
+				ID: 12, BasePlayer: structs.BasePlayer{TeamID: 1},
+				CloseShotAccMod: 1e9, CloseShotPowerMod: 1e9,
+			}
+			gs.SetPuckBearer(teammate, false, true)
+		}
+		return gs
+	}
+	run := func(seed int64, ownStreak, opponentStreak uint, completedPass bool) ShotTelemetry {
+		gs := newGame(ownStreak, opponentStreak, completedPass)
+		rand.Seed(seed)
+		HandleShot(&gs, true)
+		return gs.ShotTelemetry.Shots[0]
+	}
+
+	additionalBlocks, additionalCounters := 0, 0
+	for seed := int64(1); seed <= 256; seed++ {
+		first := run(seed, 0, 0, false)
+		streak := run(seed, 5, 0, false)
+		otherTeam := run(seed, 0, 5, false)
+		afterPass := run(seed, 5, 0, true)
+		passBaseline := run(seed, 0, 0, true)
+
+		if first.Outcome == "blocked" && streak.Outcome != "blocked" {
+			t.Fatalf("seed %d: higher streak reduced blocking", seed)
+		}
+		if first.Outcome != "blocked" && streak.Outcome == "blocked" {
+			additionalBlocks++
+			if !streak.CounterAttackChecked {
+				t.Fatalf("seed %d: additional block did not check for a counter", seed)
+			}
+			if streak.CounterAttack {
+				additionalCounters++
+			}
+		}
+		if first.Outcome != otherTeam.Outcome {
+			t.Fatalf("seed %d: opponent streak changed shot outcome", seed)
+		}
+		if afterPass.Outcome != passBaseline.Outcome || afterPass.ZeroPassStreakBefore != 0 {
+			t.Fatalf("seed %d: completed pass did not clear the blocking adjustment", seed)
+		}
+	}
+	if additionalBlocks == 0 || additionalCounters == 0 {
+		t.Fatal("prior zero-pass shots did not produce both additional blocks and counters")
+	}
+}
+
 func TestShotTelemetryShootoutAndOptOut(t *testing.T) {
 	gs := shotTelemetryFixture(true)
 	gs.zeroPassShotStreaks = map[uint16]uint{1: 3}

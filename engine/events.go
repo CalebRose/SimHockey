@@ -1017,7 +1017,11 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 		fmt.Println("ERROR: Could not find blocking player")
 		// Continue with shot attempt without blocking
 	} else {
-		shotBlocked := CalculateShotBlock(defender.ShotblockingMod)
+		blockStreak := streakBefore
+		if gs.ConsecutivePasses > 0 {
+			blockStreak = 0
+		}
+		shotBlocked := calculateShotBlockWithStreak(defender.ShotblockingMod, blockStreak)
 		if shotBlocked {
 			telemetry.Outcome = "blocked"
 			// Check defender (deliverer) for injury - lower risk
