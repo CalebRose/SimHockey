@@ -341,24 +341,38 @@ func TestShotTelemetryBlocked(t *testing.T) {
 func TestBlockedShotCounterAttacks(t *testing.T) {
 	t.Setenv("GODEBUG", "randseednop=0")
 	for _, tc := range []struct {
-		zone, destination string
-		homeShooter       bool
+		name, zone, destination    string
+		homeShooter, completedPass bool
+		streak, opponentStreak     uint
 	}{
-		{AwayGoal, AwayZone, true},
-		{AwayZone, NeutralZone, true},
-		{HomeGoal, HomeZone, false},
-		{HomeZone, NeutralZone, false},
+		{"away-goal-before-threshold", AwayGoal, AwayZone, true, false, 3, 0},
+		{"away-goal-at-threshold", AwayGoal, NeutralZone, true, false, 4, 0},
+		{"away-goal-above-threshold", AwayGoal, NeutralZone, true, false, 8, 0},
+		{"away-zone-at-threshold", AwayZone, NeutralZone, true, false, 4, 0},
+		{"home-goal-before-threshold", HomeGoal, HomeZone, false, false, 3, 0},
+		{"home-goal-at-threshold", HomeGoal, NeutralZone, false, false, 4, 0},
+		{"home-zone-at-threshold", HomeZone, NeutralZone, false, false, 4, 0},
+		{"neutral-zone-away-defender", NeutralZone, HomeZone, true, false, 4, 0},
+		{"neutral-zone-home-defender", NeutralZone, AwayZone, false, false, 4, 0},
+		{"opponent-streak-does-not-apply", AwayGoal, AwayZone, true, false, 0, 4},
+		{"completed-pass-resets-streak", AwayGoal, AwayZone, true, true, 4, 6},
 	} {
-		t.Run(tc.zone, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			seenCounter, seenNoCounter := false, false
 			newGame := func(enabled bool) (GameState, *GamePlayer) {
 				gs := shotTelemetryFixture(enabled)
 				gs.PuckLocation = tc.zone
+				gs.ConsecutivePasses = 0
 				blockerTeam := uint16(2)
 				if !tc.homeShooter {
 					blockerTeam = 1
 					gs.PuckCarrier = &GamePlayer{ID: 31, BasePlayer: structs.BasePlayer{TeamID: 2}}
 					gs.HomeStrategy.Goalies = []LineStrategy{{Players: []*GamePlayer{{ID: 41, BasePlayer: structs.BasePlayer{TeamID: 1}}}}}
+				}
+				shooterTeam := gs.PuckCarrier.TeamID
+				gs.zeroPassShotStreaks = map[uint16]uint{shooterTeam: tc.streak, blockerTeam: tc.opponentStreak}
+				if tc.completedPass {
+					gs.SetPuckBearer(&GamePlayer{ID: 12, BasePlayer: structs.BasePlayer{TeamID: shooterTeam}}, false, true)
 				}
 				blocker := &GamePlayer{
 					ID: 22, BasePlayer: structs.BasePlayer{TeamID: blockerTeam, InjuryRating: 255},
@@ -379,8 +393,17 @@ func TestBlockedShotCounterAttacks(t *testing.T) {
 				if shot.Outcome != "blocked" || !shot.CounterAttackChecked || shot.CounterAttackChance != 24 {
 					t.Fatalf("unexpected blocked-shot telemetry: %+v", shot)
 				}
+				wantBefore, wantAfter := tc.streak, tc.streak+1
+				if tc.completedPass {
+					wantBefore, wantAfter = 0, 0
+				}
+				if shot.ZeroPassStreakBefore != wantBefore || shot.ZeroPassStreakAfter != wantAfter ||
+					gs.zeroPassShotStreaks[blocker.TeamID] != tc.opponentStreak {
+					t.Fatalf("incorrect team streaks: shot=%+v streaks=%v", shot, gs.zeroPassShotStreaks)
+				}
 				play := gs.Collector.PlayByPlays[shot.PlayNumber-1]
-				if gs.PuckCarrier != blocker || gs.ConsecutivePasses != 0 || gs.AssistingPlayer.ID != 0 {
+				if play.Outcome != ShotBlockedID || gs.PuckCarrier != blocker ||
+					gs.ConsecutivePasses != 0 || gs.AssistingPlayer.ID != 0 {
 					t.Fatalf("incorrect possession or passing state after block: %+v", gs)
 				}
 				if shot.CounterAttack {

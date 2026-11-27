@@ -1051,7 +1051,12 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 			nextZone := ""
 			var nextZoneID uint8
 			if counterAttack {
-				nextZone = getNextZoneForTeam(gs.PuckLocation, isHomeTeam(uint(defender.TeamID), gs.HomeTeamID))
+				defenderIsHome := isHomeTeam(uint(defender.TeamID), gs.HomeTeamID)
+				nextZone = getNextZoneForTeam(gs.PuckLocation, defenderIsHome)
+				if blockStreak >= 4 && ((defenderIsHome && gs.PuckLocation == HomeGoal) ||
+					(!defenderIsHome && gs.PuckLocation == AwayGoal)) {
+					nextZone = NeutralZone
+				}
 				_, nextZoneID = getZoneID(nextZone, gs.HomeTeamID, gs.AwayTeamID)
 				telemetry.CounterAttackNextZone = nextZone
 			}
