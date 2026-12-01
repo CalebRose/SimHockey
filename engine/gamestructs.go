@@ -53,6 +53,7 @@ type GameState struct {
 	ShotTelemetry         *ShotTelemetryCollector `json:"-"`
 	InjuryLog             []Injury
 	zeroPassShotStreaks   map[uint16]uint
+	pendingGoalieDecision *goalieSaveDecision
 }
 
 type PowerPlayState struct {
@@ -202,6 +203,7 @@ func (gs *GameState) AddMomentum(bonus float64) {
 }
 
 func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool) {
+	gs.pendingGoalieDecision = nil
 	// Set puck state based on context
 	if player.ID == 0 {
 		gs.PuckState = PuckStateLoose
@@ -225,7 +227,7 @@ func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool
 			gameplan := gs.GetPlaybook(isHomeTeam(uint(player.TeamID), gs.HomeTeamID)).Gameplan
 			switch structs.OffensiveSystemType(gameplan.OffensiveSystem) {
 			case structs.OffensiveCycleGame, structs.OffensiveUmbrella, structs.OffensiveEastWestMotion:
-				gs.Momentum += 0.05 * float64(gameplan.OffensiveIntensity) / 5
+				gs.Momentum += 0.03 * float64(gameplan.OffensiveIntensity) / 5
 			}
 			if isLongerPass {
 				gs.Momentum += .05
@@ -243,7 +245,7 @@ func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool
 }
 
 func (gs *GameState) GetMomentumBonus() float64 {
-	floor := 0.2
+	floor := 0.17
 	ceiling := gs.PuckCarrier.PassMod / 5
 	if floor > ceiling {
 		temp := floor
@@ -727,15 +729,16 @@ func (gp *GamePlaybook) EnableStartedGameStat() {
 
 type LineStrategy struct {
 	structs.Allocations
-	Players        []*GamePlayer
-	CenterID       uint
-	Forward1ID     uint
-	Forward2ID     uint
-	Defender1ID    uint
-	Defender2ID    uint
-	TotalStamina   int
-	CurrentStamina int
-	Threshold      int
+	GoalieCounterPreference uint8
+	Players                 []*GamePlayer
+	CenterID                uint
+	Forward1ID              uint
+	Forward2ID              uint
+	Defender1ID             uint
+	Defender2ID             uint
+	TotalStamina            int
+	CurrentStamina          int
+	Threshold               int
 }
 
 func (ls *LineStrategy) ReturnPlayerFromPowerPlay(playerID uint) {

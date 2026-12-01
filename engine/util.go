@@ -25,14 +25,16 @@ func calculateMomentumShotBonus(oneTimerModifier, momentum float64) float64 {
 }
 
 func CalculateAccuracy(accuracyModifier float64, isCloseShot bool) bool {
-	max := 20.0
-	min := 1.0
-	req := DiffReq
+	req := ShotAccuracyReq
 	// if isCloseShot {
 	// 	req = SlightlyDiffReq
 	// }
+	return calculateAccuracyWithRequirement(accuracyModifier, req)
+}
+
+func calculateAccuracyWithRequirement(accuracyModifier, req float64) bool {
 	adjAccuracy := calculateModifier(accuracyModifier, ScaleFactor)
-	accuracyCheck := util.GenerateFloatFromRange(min, max)
+	accuracyCheck := util.GenerateFloatFromRange(1, 20)
 	return req < accuracyCheck+adjAccuracy
 }
 
@@ -416,5 +418,5 @@ func calculateAttributeModifier(attribute, scaleFactor float64, isHome bool, hra
 }
 
 func calculateShotWeight(weight int, passingBonus uint8) int {
-	return weight + (4 * int(passingBonus))
+	return weight + (BasePassBonusModifier * int(passingBonus))
 }

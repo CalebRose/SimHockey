@@ -24,6 +24,11 @@ type ShotTelemetry struct {
 	CounterAttackChance   float64
 	CounterAttack         bool
 	CounterAttackNextZone string
+	GoalieDecision        string
+	GoalieCounterChecked  bool
+	GoalieCounterChance   float64
+	GoalieCounter         bool
+	GoalieCounterNextZone string
 	OneTimerMod           float64
 	ShotBonus             float64
 	ShotQualityChecked    bool

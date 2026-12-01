@@ -8,6 +8,30 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestGoaliePreferenceChanges(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		old, update uint8
+		want        bool
+	}{
+		{"default zero", 0, 0, false},
+		{"same value", 50, 50, false},
+		{"change value", 0, 50, true},
+		{"reset to zero", 50, 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			old := structs.BaseLineup{LineType: 3, GoalieCounterPreference: tc.old}
+			update := structs.BaseLineup{LineType: 3, GoalieCounterPreference: tc.update}
+			if got := chlLineupHasChanged(&structs.CollegeLineup{BaseLineup: old}, &structs.CollegeLineup{BaseLineup: update}); got != tc.want {
+				t.Fatalf("college change = %t, want %t", got, tc.want)
+			}
+			if got := phlLineupHasChanged(&structs.ProfessionalLineup{BaseLineup: old}, &structs.ProfessionalLineup{BaseLineup: update}); got != tc.want {
+				t.Fatalf("pro change = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestIncompleteRostersCreateReports(t *testing.T) {
 	var collegeRoster []structs.CollegePlayer
 	var proRoster []structs.ProfessionalPlayer

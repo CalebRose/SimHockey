@@ -66,6 +66,8 @@ export class BasePlayer {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -167,6 +169,8 @@ export class BasePlayer {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -682,6 +686,8 @@ export class DraftablePlayer {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -716,6 +722,7 @@ export class DraftablePlayer {
     Regression: number;
     DecayRate: number;
     IsInjuryReserve: boolean;
+    OverallGrade: string;
     AgilityGrade: string;
     FaceoffsGrade: string;
     LongShotAccuracyGrade: string;
@@ -825,6 +832,8 @@ export class DraftablePlayer {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -859,6 +868,7 @@ export class DraftablePlayer {
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
         this.IsInjuryReserve = source["IsInjuryReserve"];
+        this.OverallGrade = source["OverallGrade"];
         this.AgilityGrade = source["AgilityGrade"];
         this.FaceoffsGrade = source["FaceoffsGrade"];
         this.LongShotAccuracyGrade = source["LongShotAccuracyGrade"];
@@ -2272,6 +2282,8 @@ export class PlayerPreferences {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -2284,6 +2296,8 @@ export class PlayerPreferences {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
     }
 }
 export class BasePlayerProgressions {
@@ -2543,6 +2557,8 @@ export class CollegePlayer {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -2677,6 +2693,8 @@ export class CollegePlayer {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -3053,6 +3071,8 @@ export class ProfessionalPlayer {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -3204,6 +3224,8 @@ export class ProfessionalPlayer {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -3373,6 +3395,8 @@ export class HistoricCollegePlayer {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -3507,6 +3531,8 @@ export class HistoricCollegePlayer {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -3659,6 +3685,8 @@ export class RetiredPlayer {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -3810,6 +3838,8 @@ export class RetiredPlayer {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -4025,6 +4055,8 @@ export class CollegeTeam {
     ConferencePrestige: number;
     CoachRating: number;
     SeasonMomentum: number;
+    CampusLife: number;
+    MediaSpotlight: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -4070,6 +4102,8 @@ export class CollegeTeam {
         this.ConferencePrestige = source["ConferencePrestige"];
         this.CoachRating = source["CoachRating"];
         this.SeasonMomentum = source["SeasonMomentum"];
+        this.CampusLife = source["CampusLife"];
+        this.MediaSpotlight = source["MediaSpotlight"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -4408,6 +4442,7 @@ export class ProfessionalLineup {
     TeamID: number;
     Line: number;
     LineType: number;
+    GoalieCounterPreference: number;
     CenterID: number;
     Forward1ID: number;
     Forward2ID: number;
@@ -4450,6 +4485,7 @@ export class ProfessionalLineup {
         this.TeamID = source["TeamID"];
         this.Line = source["Line"];
         this.LineType = source["LineType"];
+        this.GoalieCounterPreference = source["GoalieCounterPreference"];
         this.CenterID = source["CenterID"];
         this.Forward1ID = source["Forward1ID"];
         this.Forward2ID = source["Forward2ID"];
@@ -5278,6 +5314,7 @@ export class CollegeLineup {
     TeamID: number;
     Line: number;
     LineType: number;
+    GoalieCounterPreference: number;
     CenterID: number;
     Forward1ID: number;
     Forward2ID: number;
@@ -5320,6 +5357,7 @@ export class CollegeLineup {
         this.TeamID = source["TeamID"];
         this.Line = source["Line"];
         this.LineType = source["LineType"];
+        this.GoalieCounterPreference = source["GoalieCounterPreference"];
         this.CenterID = source["CenterID"];
         this.Forward1ID = source["Forward1ID"];
         this.Forward2ID = source["Forward2ID"];
@@ -5823,6 +5861,8 @@ export class Recruit {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     AGZShot: number;
     AGZPass: number;
     AGZPassBack: number;
@@ -5956,6 +5996,8 @@ export class Recruit {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.AGZShot = source["AGZShot"];
         this.AGZPass = source["AGZPass"];
         this.AGZPassBack = source["AGZPassBack"];
@@ -6224,6 +6266,8 @@ export class Croot {
     ConferencePref: number;
     CoachPref: number;
     SeasonMomentumPref: number;
+    CampusLifePref: number;
+    MediaPref: number;
     LeadingTeams: LeadingTeams[];
 
     constructor(source: any = {}) {
@@ -6297,6 +6341,8 @@ export class Croot {
         this.ConferencePref = source["ConferencePref"];
         this.CoachPref = source["CoachPref"];
         this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.CampusLifePref = source["CampusLifePref"];
+        this.MediaPref = source["MediaPref"];
         this.LeadingTeams = this.convertValues(source["LeadingTeams"], LeadingTeams);
     }
 
@@ -6495,6 +6541,7 @@ export class BootstrapData {
     ProTradePreferenceMap: {[key: uint]: TradePreferences};
     DraftPicks: {[key: uint]: DraftPick[]};
     DraftablePlayers: DraftablePlayer[];
+    Arenas: Arena[];
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -6554,6 +6601,7 @@ export class BootstrapData {
         this.ProTradePreferenceMap = this.convertValues(source["ProTradePreferenceMap"], TradePreferences, true);
         this.DraftPicks = source["DraftPicks"];
         this.DraftablePlayers = this.convertValues(source["DraftablePlayers"], DraftablePlayer);
+        this.Arenas = this.convertValues(source["Arenas"], Arena);
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -7283,6 +7331,7 @@ export class BaseLineup {
     TeamID: number;
     Line: number;
     LineType: number;
+    GoalieCounterPreference: number;
     CenterID: number;
     Forward1ID: number;
     Forward2ID: number;
@@ -7321,6 +7370,7 @@ export class BaseLineup {
         this.TeamID = source["TeamID"];
         this.Line = source["Line"];
         this.LineType = source["LineType"];
+        this.GoalieCounterPreference = source["GoalieCounterPreference"];
         this.CenterID = source["CenterID"];
         this.Forward1ID = source["Forward1ID"];
         this.Forward2ID = source["Forward2ID"];
@@ -7752,6 +7802,7 @@ export class Timestamp {
     IsFreeAgencyLocked: boolean;
     FreeAgencyRound: number;
     IsDraftTime: boolean;
+    DraftComplete: boolean;
     Y1Capspace: number;
     Y2Capspace: number;
     Y3Capspace: number;
@@ -7800,6 +7851,7 @@ export class Timestamp {
         this.IsFreeAgencyLocked = source["IsFreeAgencyLocked"];
         this.FreeAgencyRound = source["FreeAgencyRound"];
         this.IsDraftTime = source["IsDraftTime"];
+        this.DraftComplete = source["DraftComplete"];
         this.Y1Capspace = source["Y1Capspace"];
         this.Y2Capspace = source["Y2Capspace"];
         this.Y3Capspace = source["Y3Capspace"];

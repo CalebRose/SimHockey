@@ -25,6 +25,7 @@ func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
 		"shot_type", "team_name", "momentum", "consecutive_passes", "effective_passes", "one_timer_modifier",
 		"shot_quality_checked", "shot_bonus", "outcome", "zero_pass_streak_before", "zero_pass_streak_after",
 		"counter_attack_checked", "counter_attack_chance", "counter_attack", "counter_attack_next_zone",
+		"goalie_decision", "goalie_counter_checked", "goalie_counter_chance", "goalie_counter", "goalie_counter_next_zone",
 	}}
 	for _, shot := range game.ShotTelemetry.Shots {
 		playNumber := ""
@@ -53,6 +54,11 @@ func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
 			counterChance = strconv.FormatFloat(shot.CounterAttackChance, 'g', -1, 64)
 			counterAttack = strconv.FormatBool(shot.CounterAttack)
 		}
+		goalieCounterChance, goalieCounter := "", ""
+		if shot.GoalieCounterChecked {
+			goalieCounterChance = strconv.FormatFloat(shot.GoalieCounterChance, 'g', -1, 64)
+			goalieCounter = strconv.FormatBool(shot.GoalieCounter)
+		}
 		rows = append(rows, []string{
 			strconv.FormatUint(uint64(shot.GameID), 10), strconv.Itoa(shot.ShotNumber), playNumber,
 			strconv.Itoa(int(shot.Period)), strconv.Itoa(int(shot.TimeOnClock)), shot.Zone,
@@ -64,6 +70,7 @@ func WriteShotTelemetryCSVFile(game engine.GameState, filename string) error {
 			strconv.Itoa(int(shot.EffectivePasses)), strconv.FormatFloat(shot.OneTimerMod, 'g', -1, 64),
 			strconv.FormatBool(shot.ShotQualityChecked), shotBonus, shot.Outcome, streakBefore, streakAfter,
 			strconv.FormatBool(shot.CounterAttackChecked), counterChance, counterAttack, shot.CounterAttackNextZone,
+			shot.GoalieDecision, strconv.FormatBool(shot.GoalieCounterChecked), goalieCounterChance, goalieCounter, shot.GoalieCounterNextZone,
 		})
 	}
 

@@ -9,11 +9,11 @@ import (
 
 func TestMomentumBonusByPassingSkill(t *testing.T) {
 	const samples = 1000
-	for _, passMod := range []float64{0.5, 1, 5, 8} {
+	for _, passMod := range []float64{0.5, 0.85, 1, 5, 8} {
 		player := &GamePlayer{PassMod: passMod}
 		gs := GameState{PuckCarrier: player}
 		minBonus, maxBonus, total := math.Inf(1), math.Inf(-1), 0.0
-		expectedMin, expectedMax := math.Min(0.2, passMod/5), math.Max(0.2, passMod/5)
+		expectedMin, expectedMax := math.Min(0.17, passMod/5), math.Max(0.17, passMod/5)
 		for i := 0; i < samples; i++ {
 			bonus := gs.GetMomentumBonus()
 			if bonus < expectedMin || bonus > expectedMax {
@@ -70,10 +70,10 @@ func TestPassingSystemMomentumBonus(t *testing.T) {
 		longPass  bool
 		wantBonus float64
 	}{
-		{"home cycle medium", structs.OffensiveCycleGame, 5, true, false, 0.05},
-		{"away umbrella low", structs.OffensiveUmbrella, 1, false, false, 0.01},
-		{"home east-west high", structs.OffensiveEastWestMotion, 10, true, false, 0.10},
-		{"away cycle long pass", structs.OffensiveCycleGame, 5, false, true, 0.10},
+		{"home cycle medium", structs.OffensiveCycleGame, 5, true, false, 0.03},
+		{"away umbrella low", structs.OffensiveUmbrella, 1, false, false, 0.006},
+		{"home east-west high", structs.OffensiveEastWestMotion, 10, true, false, 0.06},
+		{"away cycle long pass", structs.OffensiveCycleGame, 5, false, true, 0.08},
 		{"zero intensity", structs.OffensiveUmbrella, 0, true, false, 0},
 		{"other system", structs.OffensiveQuickTransition, 10, false, false, 0},
 		{"unknown system", 0, 5, true, false, 0},
@@ -83,7 +83,7 @@ func TestPassingSystemMomentumBonus(t *testing.T) {
 			if !tc.home {
 				teamID = 2
 			}
-			passer := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: teamID}, PassMod: 1}
+			passer := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: teamID}, PassMod: 0.85}
 			receiver := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: teamID}}
 			plan := structs.BaseGameplan{OffensiveSystem: uint8(tc.system), OffensiveIntensity: tc.intensity}
 			otherPlan := structs.BaseGameplan{OffensiveSystem: uint8(structs.OffensiveUmbrella), OffensiveIntensity: 10}
@@ -99,7 +99,7 @@ func TestPassingSystemMomentumBonus(t *testing.T) {
 				gs.AwayStrategy.Gameplan = plan
 			}
 			gs.SetPuckBearer(receiver, tc.longPass, true)
-			want := initialMomentum + 0.2 + tc.wantBonus
+			want := initialMomentum + 0.17 + tc.wantBonus
 			if math.Abs(gs.Momentum-want) > 1e-12 {
 				t.Fatalf("momentum = %v, want %v", gs.Momentum, want)
 			}
@@ -140,7 +140,7 @@ func TestPassingSystemBonusFeedsShotTelemetry(t *testing.T) {
 	gs.HomeStrategy.Gameplan = structs.BaseGameplan{
 		OffensiveSystem: uint8(structs.OffensiveUmbrella), OffensiveIntensity: 5,
 	}
-	gs.PuckCarrier.PassMod = 1
+	gs.PuckCarrier.PassMod = 0.85
 	gs.Momentum = initialMomentum
 	gs.ConsecutivePasses = 0
 	receiver := &GamePlayer{
@@ -150,8 +150,8 @@ func TestPassingSystemBonusFeedsShotTelemetry(t *testing.T) {
 	gs.SetPuckBearer(receiver, false, true)
 	HandleShot(&gs, true)
 	shot := gs.ShotTelemetry.Shots[0]
-	if !shot.ShotQualityChecked || math.Abs(shot.Momentum-(initialMomentum+0.25)) > 1e-12 ||
-		math.Abs(shot.ShotBonus-0.375) > 1e-12 || shot.ConsecutivePasses != 1 {
+	if !shot.ShotQualityChecked || math.Abs(shot.Momentum-(initialMomentum+0.20)) > 1e-12 ||
+		math.Abs(shot.ShotBonus-0.30) > 1e-12 || shot.ConsecutivePasses != 1 {
 		t.Fatalf("shot did not capture passing-system momentum: %+v", shot)
 	}
 }
@@ -280,8 +280,14 @@ func TestOffensiveEventWeightsGuardBeforePassBonus(t *testing.T) {
 		if weights.ShotWeight != 32 || weights.PassWeight != 8 {
 			t.Errorf("%s: guarded shot/pass = %d/%d, want 32/8", zone, weights.ShotWeight, weights.PassWeight)
 		}
-		if got := calculateShotWeight(weights.ShotWeight, gs.GetConsecutivePassingBonus()); got != 40 {
-			t.Errorf("%s: shot weight after pass bonus = %d, want 40", zone, got)
+		for _, tc := range []struct {
+			passes uint8
+			want   int
+		}{{0, 32}, {1, 42}, {2, 52}, {4, 72}, {5, 72}} {
+			gs.ConsecutivePasses = tc.passes
+			if got := calculateShotWeight(weights.ShotWeight, gs.GetConsecutivePassingBonus()); got != tc.want {
+				t.Errorf("%s: shot weight after %d passes = %d, want %d", zone, tc.passes, got, tc.want)
+			}
 		}
 	}
 }

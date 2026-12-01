@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"math"
 	"math/rand"
 	"reflect"
@@ -137,6 +138,7 @@ func TestZeroPassStreakCountsAllShotOutcomes(t *testing.T) {
 					ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, InjuryRating: 255}, ShotblockingMod: 1e9,
 				}}
 			case "missed":
+				rand.Seed(2)
 				gs.PuckCarrier.CloseShotAccMod = 0
 				gs.HomeStrategy.Forwards[0].Players = []*GamePlayer{gs.PuckCarrier}
 			case "saved":
@@ -160,6 +162,145 @@ func TestZeroPassStreakTrackedWithoutTelemetry(t *testing.T) {
 	HandleShot(&gs, true)
 	if gs.ShotTelemetry != nil || gs.zeroPassShotStreaks[1] != 1 {
 		t.Fatalf("zero-pass streak not tracked without telemetry: %v", gs.zeroPassShotStreaks)
+	}
+}
+
+func TestZeroPassShotScoringPenalty(t *testing.T) {
+	for _, tc := range []struct {
+		streak uint
+		want   float64
+	}{{0, 0}, {1, 0}, {2, 0.5}, {4, 0.5}, {5, 1}, {7, 1}, {8, 1.5}, {100, 1.5}} {
+		if got := zeroPassShotScoringPenalty(tc.streak); got != tc.want {
+			t.Errorf("streak %d: scoring penalty = %v, want %v", tc.streak, got, tc.want)
+		}
+	}
+}
+
+func TestZeroPassStreakAffectsScoringNotSelection(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, tc := range []struct {
+		name                 string
+		home, close, college bool
+	}{
+		{"home-close-college", true, true, true},
+		{"away-long-college", false, false, true},
+		{"away-close-pro", false, true, false},
+		{"home-long-pro", true, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			newGame := func(own, opponent uint, pass, telemetry bool) GameState {
+				gs := shotTelemetryFixture(telemetry)
+				gs.IsCollegeGame = tc.college
+				gs.ConsecutivePasses = 0
+				gs.Momentum = initialMomentum
+				gs.AssistingPlayer = &GamePlayer{}
+				gs.HomeStrategy.Goalies = []LineStrategy{{Players: []*GamePlayer{{
+					ID: 41, BasePlayer: structs.BasePlayer{TeamID: 1, InjuryRating: 255},
+				}}}}
+				gs.AwayStrategy.Goalies[0].Players[0].InjuryRating = 255
+				shooterTeam, defenderTeam := uint16(1), uint16(2)
+				if !tc.home {
+					shooterTeam, defenderTeam = 2, 1
+					gs.PuckLocation = HomeGoal
+				}
+				if !tc.close {
+					if tc.home {
+						gs.PuckLocation = AwayZone
+					} else {
+						gs.PuckLocation = HomeZone
+					}
+				}
+				shooter := &GamePlayer{
+					ID: 11, BasePlayer: structs.BasePlayer{TeamID: shooterTeam},
+					CloseShotAccMod: 1e9, LongShotAccMod: 1e9,
+				}
+				gs.PuckCarrier = shooter
+				gs.zeroPassShotStreaks = map[uint16]uint{shooterTeam: own, defenderTeam: opponent}
+				defender := &GamePlayer{
+					ID: 22, BasePlayer: structs.BasePlayer{TeamID: defenderTeam, InjuryRating: 255},
+					ShotblockingMod: -0.99,
+				}
+				if tc.home {
+					gs.AwayStrategy.Forwards[0].Players = []*GamePlayer{defender}
+				} else {
+					gs.HomeStrategy.Forwards[0].Players = []*GamePlayer{defender}
+				}
+				if pass {
+					teammate := &GamePlayer{
+						ID: 12, BasePlayer: structs.BasePlayer{TeamID: shooterTeam},
+						CloseShotAccMod: 1e9, LongShotAccMod: 1e9,
+					}
+					gs.SetPuckBearer(teammate, false, true)
+				}
+				return gs
+			}
+			run := func(seed int64, own, opponent uint, pass bool) ShotTelemetry {
+				gs := newGame(own, opponent, pass, true)
+				rand.Seed(seed)
+				HandleShot(&gs, tc.close)
+				return gs.ShotTelemetry.Shots[0]
+			}
+
+			gs := newGame(0, 0, false, true)
+			allocation := structs.Allocations{AGZShot: 15, AGZPass: 15, AZShot: 15, AZPass: 15}
+			gs.PuckCarrier.Allocations = allocation
+			gs.HomeStrategy.Forwards[0].Allocations = allocation
+			gs.AwayStrategy.Forwards[0].Allocations = allocation
+			baselineWeights := calculateOffensiveEventWeights(&gs)
+			if baselineWeights.ShotWeight < 20 {
+				t.Fatalf("shot weight too small to detect dampening: %+v", baselineWeights)
+			}
+			gs.zeroPassShotStreaks[gs.PuckCarrier.TeamID] = 4
+			if got := calculateOffensiveEventWeights(&gs); got != baselineWeights {
+				t.Fatalf("streak changed shot selection: got %+v, want %+v", got, baselineWeights)
+			}
+
+			seenHalf, seenOne, seenOneAndHalf := false, false, false
+			for seed := int64(1); seed <= 4096 && !(seenHalf && seenOne && seenOneAndHalf); seed++ {
+				base := run(seed, 0, 0, false)
+				other := run(seed, 0, 8, false)
+				if base.Outcome != other.Outcome {
+					t.Fatalf("seed %d: opponent streak changed shot outcome", seed)
+				}
+				reset := run(seed, 8, 8, true)
+				passBaseline := run(seed, 0, 8, true)
+				if reset.Outcome != passBaseline.Outcome || reset.ZeroPassStreakBefore != 0 {
+					t.Fatalf("seed %d: completed pass did not reset the scoring penalty", seed)
+				}
+
+				half := run(seed, 2, 0, false)
+				one := run(seed, 5, 0, false)
+				oneAndHalf := run(seed, 8, 0, false)
+				if !oneAndHalf.ShotQualityChecked {
+					continue
+				}
+				if !base.ShotQualityChecked || !half.ShotQualityChecked || !one.ShotQualityChecked {
+					t.Fatalf("seed %d: higher streak reduced the chance of a block", seed)
+				}
+				if base.Outcome == "saved" && half.Outcome == "goal" ||
+					half.Outcome == "saved" && one.Outcome == "goal" ||
+					one.Outcome == "saved" && oneAndHalf.Outcome == "goal" {
+					t.Fatalf("seed %d: scoring penalty increased goal chance", seed)
+				}
+				seenHalf = seenHalf || (base.Outcome == "goal" && half.Outcome == "saved")
+				seenOne = seenOne || (half.Outcome == "goal" && one.Outcome == "saved")
+				seenOneAndHalf = seenOneAndHalf || (one.Outcome == "goal" && oneAndHalf.Outcome == "saved")
+			}
+			if !seenHalf || !seenOne || !seenOneAndHalf {
+				t.Fatalf("did not observe all scoring penalty tiers: half=%t one=%t oneAndHalf=%t",
+					seenHalf, seenOne, seenOneAndHalf)
+			}
+
+			rand.Seed(42)
+			withTelemetry := newGame(4, 0, false, true)
+			HandleShot(&withTelemetry, tc.close)
+			rand.Seed(42)
+			withoutTelemetry := newGame(4, 0, false, false)
+			HandleShot(&withoutTelemetry, tc.close)
+			if !reflect.DeepEqual(withTelemetry.Collector, withoutTelemetry.Collector) {
+				t.Fatal("enabling telemetry changed shot resolution")
+			}
+		})
 	}
 }
 
@@ -440,7 +581,7 @@ func TestBlockedShotCounterAttacks(t *testing.T) {
 
 func TestShotTelemetryMissed(t *testing.T) {
 	t.Setenv("GODEBUG", "randseednop=0")
-	rand.Seed(1)
+	rand.Seed(2)
 	gs := shotTelemetryFixture(true)
 	gs.PuckCarrier.CloseShotAccMod = 0
 	gs.HomeStrategy.Forwards[0].Players = []*GamePlayer{gs.PuckCarrier}
@@ -456,6 +597,237 @@ func TestShotTelemetryMissed(t *testing.T) {
 	play := gs.Collector.PlayByPlays[shot.PlayNumber-1]
 	if play.Outcome != InAccurateShotID && play.Outcome != PuckScrambleID {
 		t.Fatalf("missed shot linked to the wrong play: %+v", play)
+	}
+}
+
+func TestMissedShotCounters(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, tc := range []struct {
+		name, zone, destination string
+		homeShooter             bool
+	}{
+		{"home-close", AwayGoal, AwayZone, true},
+		{"away-close", HomeGoal, HomeZone, false},
+		{"home-long", AwayZone, NeutralZone, true},
+		{"away-long", HomeZone, NeutralZone, false},
+	} {
+		for _, passed := range []bool{false, true} {
+			t.Run(tc.name+map[bool]string{false: "-zero-pass", true: "-after-pass"}[passed], func(t *testing.T) {
+				newGame := func(enabled bool) GameState {
+					gs := shotTelemetryFixture(enabled)
+					gs.PuckLocation = tc.zone
+					gs.ConsecutivePasses = 0
+					if passed {
+						gs.ConsecutivePasses = 1
+					}
+					shooterTeam, defenderTeam := uint16(1), uint16(2)
+					if !tc.homeShooter {
+						shooterTeam, defenderTeam = 2, 1
+					}
+					shooter := &GamePlayer{
+						ID: 11, BasePlayer: structs.BasePlayer{TeamID: shooterTeam},
+						CloseShotAccMod: -0.999999, LongShotAccMod: -0.999999,
+						AgilityMod: 1, StrengthMod: 1,
+					}
+					defender := &GamePlayer{
+						ID: 22, BasePlayer: structs.BasePlayer{TeamID: defenderTeam, InjuryRating: 255},
+						ShotblockingMod: -0.99, AgilityMod: 1, StrengthMod: 1, PassMod: 1.5,
+					}
+					gs.PuckCarrier = shooter
+					gs.PossessingTeam = uint(shooterTeam)
+					gs.zeroPassShotStreaks = map[uint16]uint{shooterTeam: 4}
+					gs.HomeStrategy.Goalies = []LineStrategy{{Players: []*GamePlayer{{
+						ID: 41, BasePlayer: structs.BasePlayer{TeamID: 1},
+					}}}}
+					shootingPlaybook, defendingPlaybook := &gs.HomeStrategy, &gs.AwayStrategy
+					if !tc.homeShooter {
+						shootingPlaybook, defendingPlaybook = &gs.AwayStrategy, &gs.HomeStrategy
+					}
+					shootingPlaybook.Forwards[0].Players = []*GamePlayer{shooter}
+					defendingPlaybook.Forwards[0].Players = []*GamePlayer{defender}
+					shootingPlaybook.Gameplan.OffensiveSystem = uint8(structs.OffensiveCrashNet)
+					shootingPlaybook.Gameplan.OffensiveIntensity = 10
+					return gs
+				}
+
+				seen := map[string]bool{}
+				for seed := int64(1); seed <= 1500; seed++ {
+					gs := newGame(true)
+					offense, defense := getPossessionZoneModifiers(&gs)
+					pressure := turnoverPressure(offense, defense)
+					rand.Seed(seed)
+					HandleShot(&gs, tc.zone == HomeGoal || tc.zone == AwayGoal)
+					shot := gs.ShotTelemetry.Shots[0]
+					if shot.Outcome != "missed" {
+						continue
+					}
+					if shot.PlayNumber == 0 || shot.PlayNumber != len(gs.Collector.PlayByPlays) {
+						t.Fatalf("missed shot missing play link: %+v", shot)
+					}
+					play := gs.Collector.PlayByPlays[shot.PlayNumber-1]
+					battle := play.Outcome == PuckScrambleID
+					if !battle && play.Outcome != InAccurateShotID {
+						t.Fatalf("unexpected missed-shot play: %+v", play)
+					}
+					defensiveRecovery := gs.PuckCarrier.TeamID != uint16(shot.TeamID)
+					key := "normal"
+					if battle {
+						key = "battle"
+						if len(gs.Collector.PlayByPlays) < 2 || gs.Collector.PlayByPlays[shot.PlayNumber-2].EventID != PuckBattleID {
+							t.Fatalf("battle play missing before shot: %+v", gs.Collector.PlayByPlays)
+						}
+					}
+					if !defensiveRecovery {
+						key += "-attack"
+					} else if passed {
+						key += "-defense"
+					} else if shot.CounterAttack {
+						key += "-success"
+					} else {
+						key += "-failure"
+					}
+					seen[key] = true
+					if shot.CounterAttackChecked != (!passed && defensiveRecovery) {
+						t.Fatalf("incorrect eligibility: %+v recovery=%+v", shot, gs.PuckCarrier)
+					}
+					if shot.CounterAttackChecked {
+						wantChance := 13.5
+						if tc.zone == HomeGoal || tc.zone == AwayGoal {
+							wantChance = 14.5
+						}
+						if shot.CounterAttackChance != wantChance {
+							t.Fatalf("incorrect pre-recovery chance: got %v want %v pressure %d", shot.CounterAttackChance, wantChance, pressure)
+						}
+					}
+					wantZone, wantMomentum, wantZoneID := tc.zone, initialMomentum, uint8(0)
+					if shot.CounterAttack {
+						wantZone, wantMomentum = tc.destination, initialMomentum+0.75
+						_, wantZoneID = getZoneID(wantZone, gs.HomeTeamID, gs.AwayTeamID)
+					}
+					if gs.PuckLocation != wantZone || gs.Momentum != wantMomentum ||
+						play.NextZoneID != wantZoneID || gs.ConsecutivePasses != 0 || gs.AssistingPlayer.ID != 0 {
+						t.Fatalf("incorrect state after miss: shot=%+v play=%+v zone=%s momentum=%v", shot, play, gs.PuckLocation, gs.Momentum)
+					}
+					if shot.CounterAttack && shot.CounterAttackNextZone != wantZone ||
+						!shot.CounterAttack && shot.CounterAttackNextZone != "" {
+						t.Fatalf("incorrect telemetry destination: %+v", shot)
+					}
+					rand.Seed(seed)
+					withoutTelemetry := newGame(false)
+					HandleShot(&withoutTelemetry, tc.zone == HomeGoal || tc.zone == AwayGoal)
+					if !reflect.DeepEqual(gs.Collector, withoutTelemetry.Collector) ||
+						gs.PuckCarrier.ID != withoutTelemetry.PuckCarrier.ID ||
+						gs.PuckLocation != withoutTelemetry.PuckLocation || gs.Momentum != withoutTelemetry.Momentum {
+						t.Fatal("enabling telemetry changed missed-shot resolution")
+					}
+					if seen["normal-attack"] && seen["battle-attack"] &&
+						((passed && seen["normal-defense"] && seen["battle-defense"]) ||
+							(!passed && seen["normal-success"] && seen["normal-failure"] && seen["battle-success"] && seen["battle-failure"])) {
+						return
+					}
+				}
+				t.Fatalf("did not exercise all recovery outcomes: %v", seen)
+			})
+		}
+	}
+}
+
+func TestMissedShotUnresolvedRecoveryDoesNotCounter(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	gs := shotTelemetryFixture(true)
+	gs.ConsecutivePasses = 0
+	gs.PuckCarrier.CloseShotAccMod = -0.999999
+	rand.Seed(2)
+	HandleShot(&gs, true)
+	shot := gs.ShotTelemetry.Shots[0]
+	if shot.Outcome != "missed" || shot.CounterAttackChecked || shot.PlayNumber != 0 ||
+		gs.PuckCarrier.ID != 11 || gs.PuckLocation != AwayGoal || gs.Momentum != initialMomentum {
+		t.Fatalf("unresolved rebound produced a counter: shot=%+v state=%+v", shot, gs)
+	}
+}
+
+func TestRegularShotAccuracyCalibration(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, accuracy := range []float64{0, 1.3, 5} {
+		for seed := int64(1); seed <= 256; seed++ {
+			roll := 1 + 19*rand.New(rand.NewSource(seed)).Float64()
+			want := roll+1.7*math.Log(accuracy+1) > 8
+			for _, closeShot := range []bool{false, true} {
+				rand.Seed(seed)
+				if got := CalculateAccuracy(accuracy, closeShot); got != want {
+					t.Fatalf("seed %d accuracy %v close=%t: got %t, want %t",
+						seed, accuracy, closeShot, got, want)
+				}
+			}
+		}
+	}
+}
+
+func TestShootoutAccuracyRemainsUnchanged(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for seed := int64(1); seed <= 128; seed++ {
+		gs := shotTelemetryFixture(true)
+		gs.PuckCarrier.CloseShotAccMod = 0
+		roll := 1 + 19*rand.New(rand.NewSource(seed)).Float64()
+		rand.Seed(seed)
+		HandleShootoutAttempt(&gs)
+		shot := gs.ShotTelemetry.Shots[0]
+		if got, want := shot.Outcome == "missed", roll <= 14; got != want {
+			t.Fatalf("seed %d roll %v: outcome = %s, want missed=%t", seed, roll, shot.Outcome, want)
+		}
+	}
+}
+
+func TestRegularShotScoringThresholds(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, tc := range []struct {
+		name              string
+		college, overtime bool
+		threshold         float64
+	}{
+		{"college", true, false, 16},
+		{"pro", false, false, 16.5},
+		{"college-overtime", true, true, 15.25},
+		{"pro-overtime", false, true, 15.75},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			goals, saves := 0, 0
+			for seed := int64(1); seed <= 256; seed++ {
+				gs := shotTelemetryFixture(true)
+				gs.IsCollegeGame, gs.IsOvertime = tc.college, tc.overtime
+				gs.ConsecutivePasses = 0
+				gs.Momentum = initialMomentum
+				gs.PuckCarrier.CloseShotPowerMod = 0
+				gs.PuckCarrier.OneTimerMod = 0
+				gs.AwayStrategy.Goalies[0].Players[0].InjuryRating = 255
+				gs.AwayStrategy.Forwards[0].Players = []*GamePlayer{{
+					ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, InjuryRating: 255},
+					ShotblockingMod: -0.99,
+				}}
+				r := rand.New(rand.NewSource(seed))
+				r.Intn(4)
+				r.Float64()
+				r.Float64()
+				r.Float64()
+				roll := 1 + 19*r.Float64()
+				rand.Seed(seed)
+				HandleShot(&gs, true)
+				shot := gs.ShotTelemetry.Shots[0]
+				want := "saved"
+				if roll > tc.threshold {
+					want = "goal"
+					goals++
+				} else {
+					saves++
+				}
+				if shot.Outcome != want {
+					t.Fatalf("seed %d roll %v: outcome = %s, want %s", seed, roll, shot.Outcome, want)
+				}
+			}
+			if goals == 0 || saves == 0 {
+				t.Fatalf("did not exercise goals and saves: goals=%d saves=%d", goals, saves)
+			}
+		})
 	}
 }
 
@@ -480,6 +852,165 @@ func TestShotTelemetrySaved(t *testing.T) {
 	}
 	if gs.Collector.PlayByPlays[shot.PlayNumber-1].Outcome != GoalieSaveID {
 		t.Fatal("saved shot linked to the wrong play")
+	}
+}
+
+func TestGoalieSaveCounterPreference(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, homeGoalie := range []bool{false, true} {
+		for _, preference := range []uint8{0, 50, 100} {
+			name := fmt.Sprintf("home=%t/preference=%d", homeGoalie, preference)
+			t.Run(name, func(t *testing.T) {
+				shooterTeam, goalieTeam := uint16(1), uint16(2)
+				if homeGoalie {
+					shooterTeam, goalieTeam = 2, 1
+				}
+				newGame := func(telemetry bool) GameState {
+					gs := shotTelemetryFixture(telemetry)
+					gs.ConsecutivePasses = 0
+					if homeGoalie {
+						gs.PuckLocation = HomeGoal
+					}
+					shooter := &GamePlayer{ID: 11, BasePlayer: structs.BasePlayer{TeamID: shooterTeam, Position: "C", InjuryRating: 255},
+						CloseShotAccMod: 1e9, CloseShotPowerMod: 1e9, AgilityMod: 1, StrengthMod: 1}
+					goalie := &GamePlayer{ID: 21, BasePlayer: structs.BasePlayer{TeamID: goalieTeam, Position: Goalie, InjuryRating: 255},
+						StrengthMod: 1e12, GoalieVisionMod: 2, PassMod: 1}
+					center := &GamePlayer{ID: 22, BasePlayer: structs.BasePlayer{TeamID: goalieTeam, Position: "C", InjuryRating: 255},
+						ShotblockingMod: -0.99, AgilityMod: 1, StrengthMod: 1}
+					winger := &GamePlayer{ID: 23, BasePlayer: structs.BasePlayer{TeamID: goalieTeam, Position: "F", InjuryRating: 255},
+						ShotblockingMod: -0.99, AgilityMod: 1, StrengthMod: 1}
+					shooterWing := &GamePlayer{ID: 12, BasePlayer: structs.BasePlayer{TeamID: shooterTeam, Position: "F", InjuryRating: 255},
+						AgilityMod: 1, StrengthMod: 1}
+					shooting, defending := &gs.HomeStrategy, &gs.AwayStrategy
+					if homeGoalie {
+						shooting, defending = &gs.AwayStrategy, &gs.HomeStrategy
+					}
+					shooting.Forwards[0].Players = []*GamePlayer{shooter, shooterWing}
+					defending.Forwards[0].Players = []*GamePlayer{center, winger}
+					defending.Goalies = []LineStrategy{
+						{Players: []*GamePlayer{{ID: 99, BasePlayer: structs.BasePlayer{TeamID: goalieTeam, Position: Goalie}}}},
+						{Players: []*GamePlayer{goalie}, GoalieCounterPreference: preference},
+					}
+					defending.CurrentGoalie = 1
+					gs.PuckCarrier = shooter
+					gs.PossessingTeam = uint(shooterTeam)
+					gs.zeroPassShotStreaks = map[uint16]uint{goalieTeam: 4}
+					return gs
+				}
+				seenCover, seenCounter, seenFailure := false, false, false
+				for seed := int64(1); seed <= 400; seed++ {
+					rand.Seed(seed)
+					gs := newGame(true)
+					HandleShot(&gs, true)
+					if len(gs.ShotTelemetry.Shots) != 1 || gs.ShotTelemetry.Shots[0].Outcome != "saved" {
+						continue
+					}
+					if gs.pendingGoalieDecision == nil || gs.pendingGoalieDecision.goalieID != 21 {
+						t.Fatal("save did not schedule the active goalie's decision")
+					}
+					expectCounterDecision := preference == 100
+					if preference > 0 && preference < 100 {
+						expectCounterDecision = rand.Float64()*100 < float64(preference)
+						rand.Seed(seed)
+						gs = newGame(true)
+						HandleShot(&gs, true)
+					}
+					HandleBaseEvents(&gs)
+					shot := gs.ShotTelemetry.Shots[0]
+					if (shot.GoalieDecision == "counter") != expectCounterDecision {
+						t.Fatalf("preference %d did not use the expected percentage roll: %+v", preference, shot)
+					}
+					if gs.pendingGoalieDecision != nil {
+						t.Fatal("goalie decision was not consumed")
+					}
+					switch shot.GoalieDecision {
+					case "cover":
+						seenCover = true
+						if preference == 100 || shot.GoalieCounterChecked ||
+							gs.Collector.PlayByPlays[shot.PlayNumber].Outcome != GoalieHoldID {
+							t.Fatalf("incorrect cover: %+v", shot)
+						}
+					case "counter":
+						if preference == 0 || !shot.GoalieCounterChecked || shot.GoalieCounterChance != 26 {
+							t.Fatalf("incorrect counter check: %+v", shot)
+						}
+						if shot.GoalieCounter {
+							seenCounter = true
+							wantZone := AwayZone
+							if homeGoalie {
+								wantZone = HomeZone
+							}
+							_, zoneID := getZoneID(wantZone, gs.HomeTeamID, gs.AwayTeamID)
+							play := gs.Collector.PlayByPlays[shot.PlayNumber]
+							if shot.GoalieCounterNextZone != wantZone || gs.PuckLocation != wantZone ||
+								play.EventID != LongPassCheckID || play.Outcome != ReceivedPassID || play.NextZoneID != zoneID ||
+								gs.PuckCarrier.TeamID != goalieTeam || gs.Momentum < initialMomentum+0.75 ||
+								gs.ConsecutivePasses != 1 || gs.AssistingPlayer.ID != 21 || gs.zeroPassShotStreaks[goalieTeam] != 0 {
+								t.Fatalf("incorrect successful goalie counter: shot=%+v play=%+v", shot, play)
+							}
+						} else {
+							seenFailure = true
+							play := gs.Collector.PlayByPlays[shot.PlayNumber]
+							if shot.GoalieCounterNextZone != "" || play.EventID != PassCheckID {
+								t.Fatalf("failed counter did not fall back to a normal pass: shot=%+v play=%+v", shot, play)
+							}
+						}
+					default:
+						t.Fatalf("missing goalie decision: %+v", shot)
+					}
+					rand.Seed(seed)
+					withoutTelemetry := newGame(false)
+					HandleShot(&withoutTelemetry, true)
+					HandleBaseEvents(&withoutTelemetry)
+					if !reflect.DeepEqual(gs.Collector, withoutTelemetry.Collector) ||
+						gs.PuckCarrier.ID != withoutTelemetry.PuckCarrier.ID ||
+						gs.PuckLocation != withoutTelemetry.PuckLocation || gs.Momentum != withoutTelemetry.Momentum {
+						t.Fatal("telemetry changed goalie decision")
+					}
+					if (preference == 0 && seenCover) ||
+						(preference == 50 && seenCover && seenCounter && seenFailure) ||
+						(preference == 100 && seenCounter && seenFailure) {
+						return
+					}
+				}
+				t.Fatalf("missing expected outcomes: cover=%t counter=%t failure=%t", seenCover, seenCounter, seenFailure)
+			})
+		}
+	}
+}
+
+func TestGoalieCounterChanceBounds(t *testing.T) {
+	for _, tc := range []struct {
+		vision, pass, want float64
+	}{
+		{2, 1, 26}, {-20, 0, 0}, {50, 0, 60},
+	} {
+		goalie := &GamePlayer{GoalieVisionMod: tc.vision, PassMod: tc.pass}
+		if got := goalieCounterChance(goalie); got != tc.want {
+			t.Fatalf("vision %v pass %v: got %v, want %v", tc.vision, tc.pass, got, tc.want)
+		}
+	}
+}
+
+func TestGoaliePreferenceLoadedAndClearedOnPossessionChange(t *testing.T) {
+	goalie := &GamePlayer{ID: 21, BasePlayer: structs.BasePlayer{TeamID: 2}}
+	lines, _ := LoadLineStrategies([]structs.BaseLineup{{
+		LineType: 3, LineupPlayerIDs: structs.LineupPlayerIDs{GoalieID: 21},
+	}}, map[uint]*GamePlayer{21: goalie})
+	if len(lines) != 1 || lines[0].GoalieCounterPreference != 0 {
+		t.Fatal("zero preference was not preserved when loading the goalie lineup")
+	}
+	gs := shotTelemetryFixture(true)
+	gs.AwayStrategy.Goalies[0].Players[0].StrengthMod = 1e12
+	rand.Seed(1)
+	HandleShot(&gs, true)
+	if gs.pendingGoalieDecision == nil || gs.pendingGoalieDecision.preference != 0 {
+		t.Fatal("an unset goalie preference did not default to covering")
+	}
+	gs.pendingGoalieDecision = &goalieSaveDecision{goalieID: 21, preference: 100}
+	gs.SetPuckBearer(&GamePlayer{ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2}}, false, false)
+	if gs.pendingGoalieDecision != nil {
+		t.Fatal("goalie decision survived a possession change")
 	}
 }
 

@@ -149,6 +149,11 @@ func handleOffensiveZoneEvents(gs *GameState) {
 }
 
 func handleDefensiveGoalZoneEvents(gs *GameState) {
+	if gs.pendingGoalieDecision != nil && gs.PuckCarrier != nil &&
+		gs.PuckCarrier.ID == gs.pendingGoalieDecision.goalieID {
+		handleGoalieSaveDecision(gs, gs.PuckCarrier, *gs.pendingGoalieDecision)
+		return
+	}
 	// Calculate base event weights
 	eventWeights := CalculateEventWeights(gs)
 
@@ -179,15 +184,7 @@ func handleDefensiveGoalZoneEvents(gs *GameState) {
 	penaltyCutoff := agilityCutoff + 0.1
 	dr := util.GenerateFloatFromRange(1, agilityCutoff+float64(penalty))
 	if dr <= faceoffCutoff {
-		gs.SetFaceoffOnCenterIce(true)
-		newZone := HomeZone
-		if !isHome {
-			newZone = AwayZone
-		}
-		_, zoneEnum := getZoneID(newZone, gs.HomeTeamID, gs.AwayTeamID)
-		gs.SetNewZone(newZone)
-		RecordPlay(gs, FaceoffID, GoalieHoldID, zoneEnum, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, 0, pc.ID, false)
-		HandleFaceoff(gs)
+		handleGoalieCover(gs, pc, isHome)
 	} else if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
 		return
@@ -207,6 +204,74 @@ func handleDefensiveGoalZoneEvents(gs *GameState) {
 		handlePenalties(gs)
 		return
 	}
+}
+
+type goalieSaveDecision struct {
+	goalieID   uint
+	preference uint8
+	shotIndex  int
+}
+
+func goalieCounterChance(goalie *GamePlayer) float64 {
+	return max(0, min(60, 20+2*(goalie.GoalieVisionMod+goalie.PassMod)))
+}
+
+func handleGoalieCover(gs *GameState, goalie *GamePlayer, isHome bool) {
+	gs.SetFaceoffOnCenterIce(true)
+	newZone := HomeZone
+	if !isHome {
+		newZone = AwayZone
+	}
+	_, zoneEnum := getZoneID(newZone, gs.HomeTeamID, gs.AwayTeamID)
+	gs.SetNewZone(newZone)
+	RecordPlay(gs, FaceoffID, GoalieHoldID, zoneEnum, 0, 0, 0, 0, 0, false, goalie.ID, 0, 0, 0, goalie.ID, false)
+	HandleFaceoff(gs)
+}
+
+func handleGoalieSaveDecision(gs *GameState, goalie *GamePlayer, decision goalieSaveDecision) {
+	gs.pendingGoalieDecision = nil
+	var telemetry *ShotTelemetry
+	if gs.ShotTelemetry != nil && decision.shotIndex >= 0 && decision.shotIndex < len(gs.ShotTelemetry.Shots) {
+		telemetry = &gs.ShotTelemetry.Shots[decision.shotIndex]
+	}
+	if decision.preference == 0 || (decision.preference < 100 &&
+		util.GenerateFloatFromRange(0, 100) >= float64(decision.preference)) {
+		if telemetry != nil {
+			telemetry.GoalieDecision = "cover"
+		}
+		handleGoalieCover(gs, goalie, isHomeTeam(uint(goalie.TeamID), gs.HomeTeamID))
+		return
+	}
+
+	if telemetry != nil {
+		telemetry.GoalieDecision = "counter"
+	}
+	chance := goalieCounterChance(goalie)
+	if telemetry != nil {
+		telemetry.GoalieCounterChecked = true
+		telemetry.GoalieCounterChance = chance
+	}
+	if util.GenerateFloatFromRange(0, 100) < chance {
+		players := getAvailablePlayers(goalie.ID, getFullPlayerListByTeamID(uint(goalie.TeamID), gs))
+		receiverID := PassPuckToPlayer(gs, players, gs.PuckLocation)
+		receiver, found := findPlayerByID(players, receiverID)
+		if found && receiver.ID != 0 && receiver.TeamID == goalie.TeamID {
+			nextZone := getNextZoneForTeam(gs.PuckLocation, isHomeTeam(uint(goalie.TeamID), gs.HomeTeamID))
+			_, zoneID := getZoneID(nextZone, gs.HomeTeamID, gs.AwayTeamID)
+			gs.SetSecondsConsumed(uint16(util.GenerateIntFromRange(1, 3)))
+			RecordPlay(gs, LongPassCheckID, ReceivedPassID, zoneID, 0, 0, 0, 0, 0, false, goalie.ID, receiver.ID, 0, 0, 0, false)
+			gs.SetNewZone(nextZone)
+			gs.SetPuckBearer(receiver, true, true)
+			gs.AddMomentum(0.75)
+			if telemetry != nil {
+				telemetry.GoalieCounter = true
+				telemetry.GoalieCounterNextZone = nextZone
+			}
+			return
+		}
+		fmt.Printf("ERROR: Could not find goalie counter receiver with ID %d\n", receiverID)
+	}
+	handlePassCheck(gs, false, false)
 }
 
 func handleDefensiveZoneEvents(gs *GameState) {
@@ -699,6 +764,7 @@ func handlePenalties(gs *GameState) {
 }
 
 func HandleFaceoff(gs *GameState) {
+	gs.pendingGoalieDecision = nil
 	gs.ResetMomentum()
 	gs.ConsecutivePasses = 0
 	gs.AssistingPlayer = &GamePlayer{}
@@ -906,7 +972,7 @@ func getDefensiveReboundPlayers(strategy GamePlaybook, isHome bool) []*GamePlaye
 	return players
 }
 
-func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckCarrierID uint, goalieID uint) {
+func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckCarrierID uint, goalieID uint) *GamePlayer {
 	puckLocation := GetPuckLocationAfterMiss(1, 1)
 	reboundPlayerList := getSystemAwareReboundPlayers(gs, puckLocation)
 
@@ -933,21 +999,22 @@ func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckC
 			puckCarrierIDForRecord = gs.PuckCarrier.ID
 		}
 		RecordPlay(gs, eventID, PuckScrambleID, 0, 0, 0, 0, 0, 0, false, puckCarrierID, puckCarrierIDForRecord, 0, 0, goalieID, false)
-		return
+		return gs.PuckCarrier
 	}
 
 	// Normal rebound resolution
 	reboundCheck := reboundCheck(gs, reboundPlayerList, puckLocation)
-	reboundingPlayer, _ := findPlayerByID(reboundPlayerList, reboundCheck)
-	if reboundingPlayer == nil {
+	reboundingPlayer, found := findPlayerByID(reboundPlayerList, reboundCheck)
+	if !found || reboundingPlayer.ID == 0 {
 		fmt.Printf("ERROR: Could not find rebounding player with ID %d\n", reboundCheck)
-		return
+		return nil
 	}
 	HandleMissingPlayer(*reboundingPlayer, "REBOUNDING AFTER SHOT")
 	// Record Play after inaccurate shot
 	RecordPlay(gs, eventID, outcomeID, 0, 0, 0, 0, 0, 0, false, puckCarrierID, reboundingPlayer.ID, 0, 0, goalieID, false)
 	gs.SetPuckBearer(reboundingPlayer, false, false)
 	// Logger(reboundingPlayer.FirstName + " " + reboundingPlayer.LastName + " gets the puck for " + reboundingPlayer.Team + " on the rebound!")
+	return reboundingPlayer
 }
 
 func getShotModifiers(shooter, goalie *GamePlayer, isCloseShot bool) (accuracy, power, goalieMod, goalKeepingMod float64) {
@@ -959,8 +1026,25 @@ func getShotModifiers(shooter, goalie *GamePlayer, isCloseShot bool) (accuracy, 
 
 func blockedShotCounterChance(gs *GameState, defender *GamePlayer) float64 {
 	offense, defense := getPossessionZoneModifiers(gs)
-	chance := 20 + 2*(defender.AgilityMod+defender.PassMod) + float64(turnoverPressure(offense, defense))
+	return shotCounterChance(defender, turnoverPressure(offense, defense))
+}
+
+func shotCounterChance(defender *GamePlayer, pressure int) float64 {
+	chance := 20 + 2*(defender.AgilityMod+defender.PassMod) + float64(pressure)
 	return max(0, min(60, chance))
+}
+
+func zeroPassShotScoringPenalty(streak uint) float64 {
+	if streak >= 8 {
+		return 1.5
+	}
+	if streak >= 5 {
+		return 1
+	}
+	if streak >= 2 {
+		return 0.5
+	}
+	return 0
 }
 
 func HandleShot(gs *GameState, isCloseShot bool) {
@@ -1074,14 +1158,33 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 	if !accuracyCheck {
 		// Might need to record who gets the rebound...
 		telemetry.Outcome = "missed"
+		zeroPassShot := gs.ConsecutivePasses == 0
+		offense, defense := getPossessionZoneModifiers(gs)
+		pressure := turnoverPressure(offense, defense)
 		previousPlays := len(gs.Collector.PlayByPlays)
-		HandleReboundAfterShot(gs, eventTypeID, InAccurateShotID, pb.ID, goalie.ID)
+		recoveringPlayer := HandleReboundAfterShot(gs, eventTypeID, InAccurateShotID, pb.ID, goalie.ID)
 		plays := gs.Collector.PlayByPlays
 		if len(plays) > previousPlays {
 			last := plays[len(plays)-1]
 			if last.EventID == eventTypeID && last.PuckCarrierID == pb.ID &&
 				(last.Outcome == InAccurateShotID || last.Outcome == PuckScrambleID) {
 				telemetry.PlayNumber = len(plays)
+				if zeroPassShot && recoveringPlayer != nil && recoveringPlayer.ID != 0 &&
+					uint(recoveringPlayer.TeamID) == defendingTeamID {
+					chance := shotCounterChance(recoveringPlayer, pressure) / 2
+					counterAttack = util.GenerateFloatFromRange(0, 100) < chance
+					telemetry.CounterAttackChecked = true
+					telemetry.CounterAttackChance = chance
+					telemetry.CounterAttack = counterAttack
+					if counterAttack {
+						nextZone := getNextZoneForTeam(gs.PuckLocation, isHomeTeam(uint(recoveringPlayer.TeamID), gs.HomeTeamID))
+						_, nextZoneID := getZoneID(nextZone, gs.HomeTeamID, gs.AwayTeamID)
+						gs.Collector.PlayByPlays[len(plays)-1].NextZoneID = nextZoneID
+						telemetry.CounterAttackNextZone = nextZone
+						gs.SetNewZone(nextZone)
+						gs.AddMomentum(0.75)
+					}
+				}
 			}
 		}
 		pb.AddShot(false, false, false, false, false)
@@ -1095,6 +1198,9 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 	// If Overtime, open more opportunities for shooting
 	if gs.IsOvertime {
 		baseCheck -= 0.75
+	}
+	if streakBefore > 0 {
+		baseCheck += zeroPassShotScoringPenalty(streakBefore)
 	}
 
 	shotBonus := calculateMomentumShotBonus(float64(pb.OneTimerMod), gs.Momentum)
@@ -1143,6 +1249,15 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 		telemetry.PlayNumber = len(gs.Collector.PlayByPlays) + 1
 		RecordPlay(gs, eventTypeID, GoalieSaveID, 0, 0, 0, 0, 0, 0, false, pb.ID, 0, gs.AssistingPlayer.ID, 0, goalie.ID, false)
 		gs.SetPuckBearer(goalie, false, false)
+		preference := goalieStrategy.GoalieCounterPreference
+		if preference > 100 {
+			fmt.Printf("ERROR: Invalid goalie counter preference %d for goalie %d\n", preference, goalie.ID)
+		} else {
+			gs.pendingGoalieDecision = &goalieSaveDecision{goalieID: goalie.ID, preference: preference, shotIndex: -1}
+			if gs.ShotTelemetry != nil {
+				gs.pendingGoalieDecision.shotIndex = len(gs.ShotTelemetry.Shots)
+			}
+		}
 	}
 }
 
@@ -1172,7 +1287,7 @@ func HandleShootoutAttempt(gs *GameState) {
 		defer gs.recordShotTelemetry(&telemetry)
 	}
 
-	accuracyCheck := CalculateAccuracy(accuracy, isSlapshot)
+	accuracyCheck := calculateAccuracyWithRequirement(accuracy, DiffReq)
 	if !accuracyCheck {
 		telemetry.Outcome = "missed"
 		telemetry.PlayNumber = len(gs.Collector.PlayByPlays) + 1

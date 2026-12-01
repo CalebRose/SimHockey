@@ -24,6 +24,9 @@ func TestWriteShotTelemetryCSVFile(t *testing.T) {
 				CounterAttackChecked: true, CounterAttackChance: 20},
 			{GameID: 42, ShotNumber: 4, ShooterID: 11, IsShootout: true, Outcome: "missed"},
 			{GameID: 42, ShotNumber: 5, ShooterID: 11, Outcome: "goal", ShotQualityChecked: true},
+			{GameID: 42, ShotNumber: 6, ShooterID: 11, Outcome: "saved",
+				GoalieDecision: "counter", GoalieCounterChecked: true, GoalieCounterChance: 24.5,
+				GoalieCounter: true, GoalieCounterNextZone: engine.HomeZone},
 		}},
 	}
 	path := filepath.Join(t.TempDir(), "shots.csv")
@@ -39,8 +42,8 @@ func TestWriteShotTelemetryCSVFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 6 {
-		t.Fatalf("got %d rows, want header and five shots", len(rows))
+	if len(rows) != 7 {
+		t.Fatalf("got %d rows, want header and six shots", len(rows))
 	}
 	for i, want := range []map[string]string{
 		{"game_id": "42", "shot_number": "1", "play_number": "5", "shooter_id": "11",
@@ -56,6 +59,9 @@ func TestWriteShotTelemetryCSVFile(t *testing.T) {
 		{"shot_number": "4", "is_shootout": "true", "zero_pass_streak_before": "", "zero_pass_streak_after": "",
 			"counter_attack_checked": "false", "counter_attack_chance": "", "counter_attack": "", "counter_attack_next_zone": ""},
 		{"shot_number": "5", "credited_assister_id": "", "shot_quality_checked": "true", "shot_bonus": "0", "outcome": "goal"},
+		{"shot_number": "6", "outcome": "saved", "goalie_decision": "counter",
+			"goalie_counter_checked": "true", "goalie_counter_chance": "24.5",
+			"goalie_counter": "true", "goalie_counter_next_zone": "Home Zone"},
 	} {
 		got := make(map[string]string)
 		for j, key := range rows[0] {

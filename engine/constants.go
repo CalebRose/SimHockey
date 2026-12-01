@@ -38,7 +38,7 @@ const (
 	General                     string  = "General"
 	Fight                       string  = "Fight"
 	ShootoutMomenumModifier     float64 = 0.375
-	initialMomentum             float64 = -1.75
+	initialMomentum             float64 = -1.5
 	RegularPeriodTime           uint16  = 1200
 	OvertimePeriodTime          uint16  = 300
 	MaxTimeOnClock              uint16  = 65000
@@ -116,9 +116,14 @@ const (
 )
 
 // Magic Numbers
+//
+//	CollegeBaseShot float64 = 15.6 // Original == 15.325 // 15.45 // 15.6 // 17.15
+//	ProBaseShot     float64 = 16   // Original == 15.75 // 15.9 // 16 // 17.55
 const (
-	CollegeBaseShot float64 = 15.6 // Original == 15.325 // 15.45
-	ProBaseShot     float64 = 16   // Original == 15.75 // 15.9
+	ShotAccuracyReq       float64 = 8
+	CollegeBaseShot       float64 = 16.5
+	ProBaseShot           float64 = 16.95
+	BasePassBonusModifier int     = 10
 )
 
 // PenaltyIDs
