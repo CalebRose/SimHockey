@@ -201,7 +201,7 @@ func ProcessCHLGameRequest(requestID string) {
 			Country:       arena.Country,
 			GameDay:       request.Timeslot,
 			IsNeutralSite: request.IsNeutralSite,
-			IsConference:  homeTeam.ConferenceID == awayTeam.ConferenceID,
+			IsConference:  homeTeam.ConferenceID == awayTeam.ConferenceID && homeTeam.ConferenceID != 7,
 			IsPreseason:   request.IsPreseason,
 		},
 	}
