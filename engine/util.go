@@ -7,18 +7,12 @@ import (
 	util "github.com/CalebRose/SimHockey/_util"
 )
 
-/*
-BaseCheck : The base number of which the dice roll must be met.
-MomentumMod : The number of passes & agility checks passed. Rebounds after shot. The lower the number, the better the chance of a shot
-GoalieMod : Depending on if it is a slapshot or wrist shot, goalie needs to utilize either agility or strength
-*/
-func CalculateShot(shotModifier, momentumModifier, goaltendingModifier, goalieModifier, baseCheck float64) bool {
+// CalculateShot compares shot power and the shot bonus against the goalie.
+func CalculateShot(shotModifier, shotBonus, goaltendingModifier, goalieModifier, baseCheck float64) bool {
 	max := 20.0
 	min := 1.0
 
-	// Calculate the effective shot score with a secondary logarithmic scaling
-	combinedModifiers := shotModifier + momentumModifier
-	adjustedShotScore := calculateModifier(combinedModifiers, ScaleFactor)
+	adjustedShotScore := calculateModifier(shotModifier+shotBonus, ScaleFactor)
 	combinedGoalieModifiers := goaltendingModifier + goalieModifier
 	adjustedGoalieScore := calculateModifier(combinedGoalieModifiers, ScaleFactor)
 
@@ -26,22 +20,42 @@ func CalculateShot(shotModifier, momentumModifier, goaltendingModifier, goalieMo
 	return num > (baseCheck + adjustedGoalieScore)
 }
 
+func calculateMomentumShotBonus(oneTimerModifier, momentum float64) float64 {
+	return 0.75 * oneTimerModifier * math.Max(0, momentum-initialMomentum)
+}
+
 func CalculateAccuracy(accuracyModifier float64, isCloseShot bool) bool {
-	max := 20.0
-	min := 1.0
-	req := SlightlyDiffReq
-	if isCloseShot {
-		req = BaseReq
-	}
+	req := ShotAccuracyReq
+	// if isCloseShot {
+	// 	req = SlightlyDiffReq
+	// }
+	return calculateAccuracyWithRequirement(accuracyModifier, req)
+}
+
+func calculateAccuracyWithRequirement(accuracyModifier, req float64) bool {
 	adjAccuracy := calculateModifier(accuracyModifier, ScaleFactor)
-	accuracyCheck := util.GenerateFloatFromRange(min, max)
-	return accuracyCheck < req+adjAccuracy
+	accuracyCheck := util.GenerateFloatFromRange(1, 20)
+	return req < accuracyCheck+adjAccuracy
 }
 
 func CalculateShotBlock(shotblockModifier float64) bool {
+	return calculateShotBlockWithStreak(shotblockModifier, 0)
+}
+
+func shotBlockChance(shotblockModifier float64, previousZeroPassShots uint) float64 {
 	adjShotBlock := calculateModifier(shotblockModifier, ScaleFactor)
+	// The uniform block roll spans 19 units, from 1 inclusive to 20 exclusive.
+	baseChance := max(0, min(1, (20-ToughReq+adjShotBlock)/19))
+	streakBonus := float64(min(previousZeroPassShots, 4)) * 0.04
+	return min(1, baseChance+streakBonus)
+}
+
+func calculateShotBlockWithStreak(shotblockModifier float64, previousZeroPassShots uint) bool {
 	dr := util.GenerateFloatFromRange(1, 20)
-	return dr+adjShotBlock >= ToughReq
+	if previousZeroPassShots == 0 {
+		return dr+calculateModifier(shotblockModifier, ScaleFactor) >= ToughReq
+	}
+	return dr >= 20-19*shotBlockChance(shotblockModifier, previousZeroPassShots)
 }
 
 func CalculateFaceoff(homeFaceoffMod, awayFaceoffMod float64) bool {
@@ -337,10 +351,11 @@ func isHomeTeam(teamID, ht uint) bool {
 }
 
 func getNextZone(gs *GameState) string {
-	currentZone := gs.PuckLocation
+	return getNextZoneForTeam(gs.PuckLocation, isHomeTeam(uint(gs.PuckCarrier.TeamID), gs.HomeTeamID))
+}
+
+func getNextZoneForTeam(currentZone string, isHT bool) string {
 	nextZone := NeutralZone
-	pb := gs.PuckCarrier
-	isHT := isHomeTeam(uint(pb.TeamID), gs.HomeTeamID)
 	if isHT && currentZone == NeutralZone {
 		nextZone = AwayZone
 	} else if isHT && currentZone == AwayZone {
@@ -400,4 +415,8 @@ func calculateAttributeModifier(attribute, scaleFactor float64, isHome bool, hra
 	}
 	// return scaleFactor * math.Log(float64(attribute)+1)
 	return (attribute / 10) * hraMod
+}
+
+func calculateShotWeight(weight int, passingBonus uint8) int {
+	return weight + (BasePassBonusModifier * int(passingBonus))
 }

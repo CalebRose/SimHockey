@@ -38,6 +38,7 @@ export class BasePlayer {
     DisciplineDeviation: number;
     InjuryDeviation: number;
     PrimeAge: number;
+    RetirementAge: number;
     Clutch: number;
     HighSchool: string;
     City: string;
@@ -98,6 +99,7 @@ export class BasePlayer {
     InjuryCount: number;
     Regression: number;
     DecayRate: number;
+    IsInjuryReserve: boolean;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -137,6 +139,7 @@ export class BasePlayer {
         this.DisciplineDeviation = source["DisciplineDeviation"];
         this.InjuryDeviation = source["InjuryDeviation"];
         this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
         this.Clutch = source["Clutch"];
         this.HighSchool = source["HighSchool"];
         this.City = source["City"];
@@ -197,6 +200,7 @@ export class BasePlayer {
         this.InjuryCount = source["InjuryCount"];
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
     }
 }
 export class DeletedAt {
@@ -420,6 +424,7 @@ export class DraftPick {
     PickupStatus: number;
     IsCompensation: boolean;
     IsVoid: boolean;
+    IsCalledUp: boolean;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -447,6 +452,7 @@ export class DraftPick {
         this.PickupStatus = source["PickupStatus"];
         this.IsCompensation = source["IsCompensation"];
         this.IsVoid = source["IsVoid"];
+        this.IsCalledUp = source["IsCalledUp"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -482,7 +488,28 @@ export class ScoutingProfile {
     ShowAttribute6: boolean;
     ShowAttribute7: boolean;
     ShowAttribute8: boolean;
-    ShowPotential: boolean;
+    ShowAttribute9: boolean;
+    ShowAttribute10: boolean;
+    ShowAttribute11: boolean;
+    ShowAttribute12: boolean;
+    ShowAttribute13: boolean;
+    ShowAttribute14: boolean;
+    ShowAttribute15: boolean;
+    ShowPotAttribute1: boolean;
+    ShowPotAttribute2: boolean;
+    ShowPotAttribute3: boolean;
+    ShowPotAttribute4: boolean;
+    ShowPotAttribute5: boolean;
+    ShowPotAttribute6: boolean;
+    ShowPotAttribute7: boolean;
+    ShowPotAttribute8: boolean;
+    ShowPotAttribute9: boolean;
+    ShowPotAttribute10: boolean;
+    ShowPotAttribute11: boolean;
+    ShowPotAttribute12: boolean;
+    ShowPotAttribute13: boolean;
+    ShowPotAttribute14: boolean;
+    ShowPotAttribute15: boolean;
     RemovedFromBoard: boolean;
     ShowCount: number;
 
@@ -502,7 +529,28 @@ export class ScoutingProfile {
         this.ShowAttribute6 = source["ShowAttribute6"];
         this.ShowAttribute7 = source["ShowAttribute7"];
         this.ShowAttribute8 = source["ShowAttribute8"];
-        this.ShowPotential = source["ShowPotential"];
+        this.ShowAttribute9 = source["ShowAttribute9"];
+        this.ShowAttribute10 = source["ShowAttribute10"];
+        this.ShowAttribute11 = source["ShowAttribute11"];
+        this.ShowAttribute12 = source["ShowAttribute12"];
+        this.ShowAttribute13 = source["ShowAttribute13"];
+        this.ShowAttribute14 = source["ShowAttribute14"];
+        this.ShowAttribute15 = source["ShowAttribute15"];
+        this.ShowPotAttribute1 = source["ShowPotAttribute1"];
+        this.ShowPotAttribute2 = source["ShowPotAttribute2"];
+        this.ShowPotAttribute3 = source["ShowPotAttribute3"];
+        this.ShowPotAttribute4 = source["ShowPotAttribute4"];
+        this.ShowPotAttribute5 = source["ShowPotAttribute5"];
+        this.ShowPotAttribute6 = source["ShowPotAttribute6"];
+        this.ShowPotAttribute7 = source["ShowPotAttribute7"];
+        this.ShowPotAttribute8 = source["ShowPotAttribute8"];
+        this.ShowPotAttribute9 = source["ShowPotAttribute9"];
+        this.ShowPotAttribute10 = source["ShowPotAttribute10"];
+        this.ShowPotAttribute11 = source["ShowPotAttribute11"];
+        this.ShowPotAttribute12 = source["ShowPotAttribute12"];
+        this.ShowPotAttribute13 = source["ShowPotAttribute13"];
+        this.ShowPotAttribute14 = source["ShowPotAttribute14"];
+        this.ShowPotAttribute15 = source["ShowPotAttribute15"];
         this.RemovedFromBoard = source["RemovedFromBoard"];
         this.ShowCount = source["ShowCount"];
     }
@@ -606,6 +654,7 @@ export class DraftablePlayer {
     DisciplineDeviation: number;
     InjuryDeviation: number;
     PrimeAge: number;
+    RetirementAge: number;
     Clutch: number;
     HighSchool: string;
     City: string;
@@ -666,6 +715,7 @@ export class DraftablePlayer {
     InjuryCount: number;
     Regression: number;
     DecayRate: number;
+    IsInjuryReserve: boolean;
     AgilityGrade: string;
     FaceoffsGrade: string;
     LongShotAccuracyGrade: string;
@@ -747,6 +797,7 @@ export class DraftablePlayer {
         this.DisciplineDeviation = source["DisciplineDeviation"];
         this.InjuryDeviation = source["InjuryDeviation"];
         this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
         this.Clutch = source["Clutch"];
         this.HighSchool = source["HighSchool"];
         this.City = source["City"];
@@ -807,6 +858,7 @@ export class DraftablePlayer {
         this.InjuryCount = source["InjuryCount"];
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
         this.AgilityGrade = source["AgilityGrade"];
         this.FaceoffsGrade = source["FaceoffsGrade"];
         this.LongShotAccuracyGrade = source["LongShotAccuracyGrade"];
@@ -869,14 +921,14 @@ export class ProDraftPageResponse {
     WarRoomMap: {[key: uint]: ProWarRoom};
     DraftablePlayers: DraftablePlayer[];
     ScoutingProfiles: ScoutingProfile[];
-    DraftPicks: DraftPick[][];
+    DraftPicks: {[key: uint]: DraftPick[]};
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
         this.WarRoomMap = this.convertValues(source["WarRoomMap"], ProWarRoom, true);
         this.DraftablePlayers = this.convertValues(source["DraftablePlayers"], DraftablePlayer);
         this.ScoutingProfiles = this.convertValues(source["ScoutingProfiles"], ScoutingProfile);
-        this.DraftPicks = this.convertValues(source["DraftPicks"], DraftPick);
+        this.DraftPicks = source["DraftPicks"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1128,6 +1180,8 @@ export class ProfessionalPlayerGameStats {
     InjuryName: string;
     InjuryType: string;
     GameType: number;
+    LineType: number;
+    Line: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -1182,6 +1236,8 @@ export class ProfessionalPlayerGameStats {
         this.InjuryName = source["InjuryName"];
         this.InjuryType = source["InjuryType"];
         this.GameType = source["GameType"];
+        this.LineType = source["LineType"];
+        this.Line = source["Line"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1316,6 +1372,8 @@ export class CollegePlayerGameStats {
     InjuryName: string;
     InjuryType: string;
     GameType: number;
+    LineType: number;
+    Line: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -1370,6 +1428,8 @@ export class CollegePlayerGameStats {
         this.InjuryName = source["InjuryName"];
         this.InjuryType = source["InjuryType"];
         this.GameType = source["GameType"];
+        this.LineType = source["LineType"];
+        this.Line = source["Line"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1706,6 +1766,13 @@ export class ProfessionalPlayerSeasonStats {
     InjuryName: string;
     InjuryType: string;
     GameType: number;
+    LineType: number;
+    Line: number;
+    LineType: number;
+    FirstLinePlayed: number;
+    SecondLinePlayed: number;
+    ThirdLinePlayed: number;
+    FourthLinePlayed: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -1760,6 +1827,13 @@ export class ProfessionalPlayerSeasonStats {
         this.InjuryName = source["InjuryName"];
         this.InjuryType = source["InjuryType"];
         this.GameType = source["GameType"];
+        this.LineType = source["LineType"];
+        this.Line = source["Line"];
+        this.LineType = source["LineType"];
+        this.FirstLinePlayed = source["FirstLinePlayed"];
+        this.SecondLinePlayed = source["SecondLinePlayed"];
+        this.ThirdLinePlayed = source["ThirdLinePlayed"];
+        this.FourthLinePlayed = source["FourthLinePlayed"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -2055,6 +2129,13 @@ export class CollegePlayerSeasonStats {
     InjuryName: string;
     InjuryType: string;
     GameType: number;
+    LineType: number;
+    Line: number;
+    LineType: number;
+    FirstLinePlayed: number;
+    SecondLinePlayed: number;
+    ThirdLinePlayed: number;
+    FourthLinePlayed: number;
     StatType: number;
     GamesPlayed: number;
     GamesStarted: number;
@@ -2110,6 +2191,13 @@ export class CollegePlayerSeasonStats {
         this.InjuryName = source["InjuryName"];
         this.InjuryType = source["InjuryType"];
         this.GameType = source["GameType"];
+        this.LineType = source["LineType"];
+        this.Line = source["Line"];
+        this.LineType = source["LineType"];
+        this.FirstLinePlayed = source["FirstLinePlayed"];
+        this.SecondLinePlayed = source["SecondLinePlayed"];
+        this.ThirdLinePlayed = source["ThirdLinePlayed"];
+        this.FourthLinePlayed = source["FourthLinePlayed"];
         this.StatType = source["StatType"];
         this.GamesPlayed = source["GamesPlayed"];
         this.GamesStarted = source["GamesStarted"];
@@ -2280,6 +2368,7 @@ export class BaseInjuryData {
     InjuryCount: number;
     Regression: number;
     DecayRate: number;
+    IsInjuryReserve: boolean;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -2290,6 +2379,7 @@ export class BaseInjuryData {
         this.InjuryCount = source["InjuryCount"];
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
     }
 }
 export class TransferPortalProfile {
@@ -2425,6 +2515,7 @@ export class CollegePlayer {
     DisciplineDeviation: number;
     InjuryDeviation: number;
     PrimeAge: number;
+    RetirementAge: number;
     Clutch: number;
     HighSchool: string;
     City: string;
@@ -2485,6 +2576,7 @@ export class CollegePlayer {
     InjuryCount: number;
     Regression: number;
     DecayRate: number;
+    IsInjuryReserve: boolean;
     AgilityPotential: number;
     FaceoffsPotential: number;
     CloseShotAccuracyPotential: number;
@@ -2557,6 +2649,7 @@ export class CollegePlayer {
         this.DisciplineDeviation = source["DisciplineDeviation"];
         this.InjuryDeviation = source["InjuryDeviation"];
         this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
         this.Clutch = source["Clutch"];
         this.HighSchool = source["HighSchool"];
         this.City = source["City"];
@@ -2617,6 +2710,7 @@ export class CollegePlayer {
         this.InjuryCount = source["InjuryCount"];
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
         this.AgilityPotential = source["AgilityPotential"];
         this.FaceoffsPotential = source["FaceoffsPotential"];
         this.CloseShotAccuracyPotential = source["CloseShotAccuracyPotential"];
@@ -2931,6 +3025,7 @@ export class ProfessionalPlayer {
     DisciplineDeviation: number;
     InjuryDeviation: number;
     PrimeAge: number;
+    RetirementAge: number;
     Clutch: number;
     HighSchool: string;
     City: string;
@@ -2991,6 +3086,7 @@ export class ProfessionalPlayer {
     InjuryCount: number;
     Regression: number;
     DecayRate: number;
+    IsInjuryReserve: boolean;
     AgilityPotential: number;
     FaceoffsPotential: number;
     CloseShotAccuracyPotential: number;
@@ -3030,6 +3126,7 @@ export class ProfessionalPlayer {
     CompetitivePreference: number;
     FinancialPreference: number;
     IsEligibleForPlay: boolean;
+    IsUDFA: boolean;
     Stats: ProfessionalPlayerGameStats[];
     SeasonStats: ProfessionalPlayerSeasonStats;
     Contract: ProContract;
@@ -3079,6 +3176,7 @@ export class ProfessionalPlayer {
         this.DisciplineDeviation = source["DisciplineDeviation"];
         this.InjuryDeviation = source["InjuryDeviation"];
         this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
         this.Clutch = source["Clutch"];
         this.HighSchool = source["HighSchool"];
         this.City = source["City"];
@@ -3139,6 +3237,7 @@ export class ProfessionalPlayer {
         this.InjuryCount = source["InjuryCount"];
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
         this.AgilityPotential = source["AgilityPotential"];
         this.FaceoffsPotential = source["FaceoffsPotential"];
         this.CloseShotAccuracyPotential = source["CloseShotAccuracyPotential"];
@@ -3178,6 +3277,613 @@ export class ProfessionalPlayer {
         this.CompetitivePreference = source["CompetitivePreference"];
         this.FinancialPreference = source["FinancialPreference"];
         this.IsEligibleForPlay = source["IsEligibleForPlay"];
+        this.IsUDFA = source["IsUDFA"];
+        this.Stats = this.convertValues(source["Stats"], ProfessionalPlayerGameStats);
+        this.SeasonStats = this.convertValues(source["SeasonStats"], ProfessionalPlayerSeasonStats);
+        this.Contract = this.convertValues(source["Contract"], ProContract);
+        this.Offers = this.convertValues(source["Offers"], FreeAgencyOffer);
+        this.WaiverOffer = this.convertValues(source["WaiverOffer"], WaiverOffer);
+        this.Extensions = this.convertValues(source["Extensions"], ExtensionOffer);
+    }
+
+	convertValues(a: any, classs: any, asMap: boolean = false): any {
+	    if (!a) {
+	        return a;
+	    }
+	    if (Array.isArray(a)) {
+	        return (a as any[]).map(elem => this.convertValues(elem, classs));
+	    } else if ("object" === typeof a) {
+	        if (asMap) {
+	            for (const key of Object.keys(a)) {
+	                a[key] = new classs(a[key]);
+	            }
+	            return a;
+	        }
+	        return new classs(a);
+	    }
+	    return a;
+	}
+}
+export class HistoricCollegePlayer {
+    ID: number;
+    CreatedAt: Time;
+    UpdatedAt: Time;
+    DeletedAt: DeletedAt;
+    FirstName: string;
+    LastName: string;
+    Position: string;
+    Archetype: string;
+    LeagueID: number;
+    TeamID: number;
+    Team: string;
+    Height: number;
+    Weight: number;
+    Stars: number;
+    Age: number;
+    Overall: number;
+    Agility: number;
+    Faceoffs: number;
+    LongShotAccuracy: number;
+    LongShotPower: number;
+    CloseShotAccuracy: number;
+    CloseShotPower: number;
+    OneTimer: number;
+    Passing: number;
+    PuckHandling: number;
+    Strength: number;
+    BodyChecking: number;
+    StickChecking: number;
+    ShotBlocking: number;
+    Goalkeeping: number;
+    GoalieVision: number;
+    GoalieReboundControl: number;
+    Discipline: number;
+    Aggression: number;
+    Stamina: number;
+    GoalieStamina: number;
+    InjuryRating: number;
+    DisciplineDeviation: number;
+    InjuryDeviation: number;
+    PrimeAge: number;
+    RetirementAge: number;
+    Clutch: number;
+    HighSchool: string;
+    City: string;
+    State: string;
+    Country: string;
+    OriginalTeamID: number;
+    OriginalTeam: string;
+    PreviousTeamID: number;
+    PreviousTeam: string;
+    Competitiveness: number;
+    TeamLoyalty: number;
+    PlaytimePreference: number;
+    PlayerMorale: number;
+    Personality: string;
+    RelativeID: number;
+    RelativeType: number;
+    Notes: string;
+    HasProgressed: boolean;
+    ProgramPref: number;
+    ProfDevPref: number;
+    TraditionsPref: number;
+    FacilitiesPref: number;
+    AtmospherePref: number;
+    AcademicsPref: number;
+    ConferencePref: number;
+    CoachPref: number;
+    SeasonMomentumPref: number;
+    AGZShot: number;
+    AGZPass: number;
+    AGZPassBack: number;
+    AGZAgility: number;
+    AGZStickCheck: number;
+    AGZBodyCheck: number;
+    AZShot: number;
+    AZPass: number;
+    AZLongPass: number;
+    AZAgility: number;
+    AZStickCheck: number;
+    AZBodyCheck: number;
+    NPass: number;
+    NAgility: number;
+    NStickCheck: number;
+    NBodyCheck: number;
+    DZPass: number;
+    DZPassBack: number;
+    DZAgility: number;
+    DZStickCheck: number;
+    DZBodyCheck: number;
+    DGZPass: number;
+    DGZLongPass: number;
+    DGZAgility: number;
+    DGZStickCheck: number;
+    DGZBodyCheck: number;
+    IsInjured: boolean;
+    DaysOfRecovery: number;
+    InjuryName: string;
+    InjuryType: string;
+    InjuryCount: number;
+    Regression: number;
+    DecayRate: number;
+    IsInjuryReserve: boolean;
+    AgilityPotential: number;
+    FaceoffsPotential: number;
+    CloseShotAccuracyPotential: number;
+    CloseShotPowerPotential: number;
+    LongShotAccuracyPotential: number;
+    LongShotPowerPotential: number;
+    PassingPotential: number;
+    PuckHandlingPotential: number;
+    StrengthPotential: number;
+    BodyCheckingPotential: number;
+    StickCheckingPotential: number;
+    ShotBlockingPotential: number;
+    GoalkeepingPotential: number;
+    GoalieVisionPotential: number;
+    GoalieReboundPotential: number;
+    Year: number;
+    IsRedshirt: boolean;
+    IsRedshirting: boolean;
+    TransferStatus: number;
+    TransferLikeliness: string;
+    DraftedTeamID: number;
+    DraftedTeam: string;
+    DraftedRound: number;
+    DraftPickID: number;
+    DraftedPick: number;
+    DraftedYearID: number;
+    Stats: CollegePlayerGameStats[];
+    SeasonStats: CollegePlayerSeasonStats;
+    Profiles: TransferPortalProfile[];
+
+    constructor(source: any = {}) {
+        if ('string' === typeof source) source = JSON.parse(source);
+        this.ID = source["ID"];
+        this.CreatedAt = this.convertValues(source["CreatedAt"], Time);
+        this.UpdatedAt = this.convertValues(source["UpdatedAt"], Time);
+        this.DeletedAt = this.convertValues(source["DeletedAt"], DeletedAt);
+        this.FirstName = source["FirstName"];
+        this.LastName = source["LastName"];
+        this.Position = source["Position"];
+        this.Archetype = source["Archetype"];
+        this.LeagueID = source["LeagueID"];
+        this.TeamID = source["TeamID"];
+        this.Team = source["Team"];
+        this.Height = source["Height"];
+        this.Weight = source["Weight"];
+        this.Stars = source["Stars"];
+        this.Age = source["Age"];
+        this.Overall = source["Overall"];
+        this.Agility = source["Agility"];
+        this.Faceoffs = source["Faceoffs"];
+        this.LongShotAccuracy = source["LongShotAccuracy"];
+        this.LongShotPower = source["LongShotPower"];
+        this.CloseShotAccuracy = source["CloseShotAccuracy"];
+        this.CloseShotPower = source["CloseShotPower"];
+        this.OneTimer = source["OneTimer"];
+        this.Passing = source["Passing"];
+        this.PuckHandling = source["PuckHandling"];
+        this.Strength = source["Strength"];
+        this.BodyChecking = source["BodyChecking"];
+        this.StickChecking = source["StickChecking"];
+        this.ShotBlocking = source["ShotBlocking"];
+        this.Goalkeeping = source["Goalkeeping"];
+        this.GoalieVision = source["GoalieVision"];
+        this.GoalieReboundControl = source["GoalieReboundControl"];
+        this.Discipline = source["Discipline"];
+        this.Aggression = source["Aggression"];
+        this.Stamina = source["Stamina"];
+        this.GoalieStamina = source["GoalieStamina"];
+        this.InjuryRating = source["InjuryRating"];
+        this.DisciplineDeviation = source["DisciplineDeviation"];
+        this.InjuryDeviation = source["InjuryDeviation"];
+        this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
+        this.Clutch = source["Clutch"];
+        this.HighSchool = source["HighSchool"];
+        this.City = source["City"];
+        this.State = source["State"];
+        this.Country = source["Country"];
+        this.OriginalTeamID = source["OriginalTeamID"];
+        this.OriginalTeam = source["OriginalTeam"];
+        this.PreviousTeamID = source["PreviousTeamID"];
+        this.PreviousTeam = source["PreviousTeam"];
+        this.Competitiveness = source["Competitiveness"];
+        this.TeamLoyalty = source["TeamLoyalty"];
+        this.PlaytimePreference = source["PlaytimePreference"];
+        this.PlayerMorale = source["PlayerMorale"];
+        this.Personality = source["Personality"];
+        this.RelativeID = source["RelativeID"];
+        this.RelativeType = source["RelativeType"];
+        this.Notes = source["Notes"];
+        this.HasProgressed = source["HasProgressed"];
+        this.ProgramPref = source["ProgramPref"];
+        this.ProfDevPref = source["ProfDevPref"];
+        this.TraditionsPref = source["TraditionsPref"];
+        this.FacilitiesPref = source["FacilitiesPref"];
+        this.AtmospherePref = source["AtmospherePref"];
+        this.AcademicsPref = source["AcademicsPref"];
+        this.ConferencePref = source["ConferencePref"];
+        this.CoachPref = source["CoachPref"];
+        this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.AGZShot = source["AGZShot"];
+        this.AGZPass = source["AGZPass"];
+        this.AGZPassBack = source["AGZPassBack"];
+        this.AGZAgility = source["AGZAgility"];
+        this.AGZStickCheck = source["AGZStickCheck"];
+        this.AGZBodyCheck = source["AGZBodyCheck"];
+        this.AZShot = source["AZShot"];
+        this.AZPass = source["AZPass"];
+        this.AZLongPass = source["AZLongPass"];
+        this.AZAgility = source["AZAgility"];
+        this.AZStickCheck = source["AZStickCheck"];
+        this.AZBodyCheck = source["AZBodyCheck"];
+        this.NPass = source["NPass"];
+        this.NAgility = source["NAgility"];
+        this.NStickCheck = source["NStickCheck"];
+        this.NBodyCheck = source["NBodyCheck"];
+        this.DZPass = source["DZPass"];
+        this.DZPassBack = source["DZPassBack"];
+        this.DZAgility = source["DZAgility"];
+        this.DZStickCheck = source["DZStickCheck"];
+        this.DZBodyCheck = source["DZBodyCheck"];
+        this.DGZPass = source["DGZPass"];
+        this.DGZLongPass = source["DGZLongPass"];
+        this.DGZAgility = source["DGZAgility"];
+        this.DGZStickCheck = source["DGZStickCheck"];
+        this.DGZBodyCheck = source["DGZBodyCheck"];
+        this.IsInjured = source["IsInjured"];
+        this.DaysOfRecovery = source["DaysOfRecovery"];
+        this.InjuryName = source["InjuryName"];
+        this.InjuryType = source["InjuryType"];
+        this.InjuryCount = source["InjuryCount"];
+        this.Regression = source["Regression"];
+        this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
+        this.AgilityPotential = source["AgilityPotential"];
+        this.FaceoffsPotential = source["FaceoffsPotential"];
+        this.CloseShotAccuracyPotential = source["CloseShotAccuracyPotential"];
+        this.CloseShotPowerPotential = source["CloseShotPowerPotential"];
+        this.LongShotAccuracyPotential = source["LongShotAccuracyPotential"];
+        this.LongShotPowerPotential = source["LongShotPowerPotential"];
+        this.PassingPotential = source["PassingPotential"];
+        this.PuckHandlingPotential = source["PuckHandlingPotential"];
+        this.StrengthPotential = source["StrengthPotential"];
+        this.BodyCheckingPotential = source["BodyCheckingPotential"];
+        this.StickCheckingPotential = source["StickCheckingPotential"];
+        this.ShotBlockingPotential = source["ShotBlockingPotential"];
+        this.GoalkeepingPotential = source["GoalkeepingPotential"];
+        this.GoalieVisionPotential = source["GoalieVisionPotential"];
+        this.GoalieReboundPotential = source["GoalieReboundPotential"];
+        this.Year = source["Year"];
+        this.IsRedshirt = source["IsRedshirt"];
+        this.IsRedshirting = source["IsRedshirting"];
+        this.TransferStatus = source["TransferStatus"];
+        this.TransferLikeliness = source["TransferLikeliness"];
+        this.DraftedTeamID = source["DraftedTeamID"];
+        this.DraftedTeam = source["DraftedTeam"];
+        this.DraftedRound = source["DraftedRound"];
+        this.DraftPickID = source["DraftPickID"];
+        this.DraftedPick = source["DraftedPick"];
+        this.DraftedYearID = source["DraftedYearID"];
+        this.Stats = this.convertValues(source["Stats"], CollegePlayerGameStats);
+        this.SeasonStats = this.convertValues(source["SeasonStats"], CollegePlayerSeasonStats);
+        this.Profiles = this.convertValues(source["Profiles"], TransferPortalProfile);
+    }
+
+	convertValues(a: any, classs: any, asMap: boolean = false): any {
+	    if (!a) {
+	        return a;
+	    }
+	    if (Array.isArray(a)) {
+	        return (a as any[]).map(elem => this.convertValues(elem, classs));
+	    } else if ("object" === typeof a) {
+	        if (asMap) {
+	            for (const key of Object.keys(a)) {
+	                a[key] = new classs(a[key]);
+	            }
+	            return a;
+	        }
+	        return new classs(a);
+	    }
+	    return a;
+	}
+}
+export class RetiredPlayer {
+    ID: number;
+    CreatedAt: Time;
+    UpdatedAt: Time;
+    DeletedAt: DeletedAt;
+    FirstName: string;
+    LastName: string;
+    Position: string;
+    Archetype: string;
+    LeagueID: number;
+    TeamID: number;
+    Team: string;
+    Height: number;
+    Weight: number;
+    Stars: number;
+    Age: number;
+    Overall: number;
+    Agility: number;
+    Faceoffs: number;
+    LongShotAccuracy: number;
+    LongShotPower: number;
+    CloseShotAccuracy: number;
+    CloseShotPower: number;
+    OneTimer: number;
+    Passing: number;
+    PuckHandling: number;
+    Strength: number;
+    BodyChecking: number;
+    StickChecking: number;
+    ShotBlocking: number;
+    Goalkeeping: number;
+    GoalieVision: number;
+    GoalieReboundControl: number;
+    Discipline: number;
+    Aggression: number;
+    Stamina: number;
+    GoalieStamina: number;
+    InjuryRating: number;
+    DisciplineDeviation: number;
+    InjuryDeviation: number;
+    PrimeAge: number;
+    RetirementAge: number;
+    Clutch: number;
+    HighSchool: string;
+    City: string;
+    State: string;
+    Country: string;
+    OriginalTeamID: number;
+    OriginalTeam: string;
+    PreviousTeamID: number;
+    PreviousTeam: string;
+    Competitiveness: number;
+    TeamLoyalty: number;
+    PlaytimePreference: number;
+    PlayerMorale: number;
+    Personality: string;
+    RelativeID: number;
+    RelativeType: number;
+    Notes: string;
+    HasProgressed: boolean;
+    ProgramPref: number;
+    ProfDevPref: number;
+    TraditionsPref: number;
+    FacilitiesPref: number;
+    AtmospherePref: number;
+    AcademicsPref: number;
+    ConferencePref: number;
+    CoachPref: number;
+    SeasonMomentumPref: number;
+    AGZShot: number;
+    AGZPass: number;
+    AGZPassBack: number;
+    AGZAgility: number;
+    AGZStickCheck: number;
+    AGZBodyCheck: number;
+    AZShot: number;
+    AZPass: number;
+    AZLongPass: number;
+    AZAgility: number;
+    AZStickCheck: number;
+    AZBodyCheck: number;
+    NPass: number;
+    NAgility: number;
+    NStickCheck: number;
+    NBodyCheck: number;
+    DZPass: number;
+    DZPassBack: number;
+    DZAgility: number;
+    DZStickCheck: number;
+    DZBodyCheck: number;
+    DGZPass: number;
+    DGZLongPass: number;
+    DGZAgility: number;
+    DGZStickCheck: number;
+    DGZBodyCheck: number;
+    IsInjured: boolean;
+    DaysOfRecovery: number;
+    InjuryName: string;
+    InjuryType: string;
+    InjuryCount: number;
+    Regression: number;
+    DecayRate: number;
+    IsInjuryReserve: boolean;
+    AgilityPotential: number;
+    FaceoffsPotential: number;
+    CloseShotAccuracyPotential: number;
+    CloseShotPowerPotential: number;
+    LongShotAccuracyPotential: number;
+    LongShotPowerPotential: number;
+    PassingPotential: number;
+    PuckHandlingPotential: number;
+    StrengthPotential: number;
+    BodyCheckingPotential: number;
+    StickCheckingPotential: number;
+    ShotBlockingPotential: number;
+    GoalkeepingPotential: number;
+    GoalieVisionPotential: number;
+    GoalieReboundPotential: number;
+    CollegeID: number;
+    Year: number;
+    IsAffiliatePlayer: boolean;
+    IsWaived: boolean;
+    IsFreeAgent: boolean;
+    IsOnTradeBlock: boolean;
+    IsAcceptingOffers: boolean;
+    IsNegotiating: boolean;
+    DraftedTeamID: number;
+    DraftedTeam: string;
+    DraftedRound: number;
+    DraftPickID: number;
+    DraftedPick: number;
+    DraftedYearID: number;
+    MinimumValue: number;
+    HasProgressed: boolean;
+    Rejections: number;
+    AffiliateTeamID: number;
+    Marketability: number;
+    JerseyPrice: number;
+    MarketPreference: number;
+    CompetitivePreference: number;
+    FinancialPreference: number;
+    IsEligibleForPlay: boolean;
+    IsUDFA: boolean;
+    Stats: ProfessionalPlayerGameStats[];
+    SeasonStats: ProfessionalPlayerSeasonStats;
+    Contract: ProContract;
+    Offers: FreeAgencyOffer[];
+    WaiverOffer: WaiverOffer[];
+    Extensions: ExtensionOffer[];
+
+    constructor(source: any = {}) {
+        if ('string' === typeof source) source = JSON.parse(source);
+        this.ID = source["ID"];
+        this.CreatedAt = this.convertValues(source["CreatedAt"], Time);
+        this.UpdatedAt = this.convertValues(source["UpdatedAt"], Time);
+        this.DeletedAt = this.convertValues(source["DeletedAt"], DeletedAt);
+        this.FirstName = source["FirstName"];
+        this.LastName = source["LastName"];
+        this.Position = source["Position"];
+        this.Archetype = source["Archetype"];
+        this.LeagueID = source["LeagueID"];
+        this.TeamID = source["TeamID"];
+        this.Team = source["Team"];
+        this.Height = source["Height"];
+        this.Weight = source["Weight"];
+        this.Stars = source["Stars"];
+        this.Age = source["Age"];
+        this.Overall = source["Overall"];
+        this.Agility = source["Agility"];
+        this.Faceoffs = source["Faceoffs"];
+        this.LongShotAccuracy = source["LongShotAccuracy"];
+        this.LongShotPower = source["LongShotPower"];
+        this.CloseShotAccuracy = source["CloseShotAccuracy"];
+        this.CloseShotPower = source["CloseShotPower"];
+        this.OneTimer = source["OneTimer"];
+        this.Passing = source["Passing"];
+        this.PuckHandling = source["PuckHandling"];
+        this.Strength = source["Strength"];
+        this.BodyChecking = source["BodyChecking"];
+        this.StickChecking = source["StickChecking"];
+        this.ShotBlocking = source["ShotBlocking"];
+        this.Goalkeeping = source["Goalkeeping"];
+        this.GoalieVision = source["GoalieVision"];
+        this.GoalieReboundControl = source["GoalieReboundControl"];
+        this.Discipline = source["Discipline"];
+        this.Aggression = source["Aggression"];
+        this.Stamina = source["Stamina"];
+        this.GoalieStamina = source["GoalieStamina"];
+        this.InjuryRating = source["InjuryRating"];
+        this.DisciplineDeviation = source["DisciplineDeviation"];
+        this.InjuryDeviation = source["InjuryDeviation"];
+        this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
+        this.Clutch = source["Clutch"];
+        this.HighSchool = source["HighSchool"];
+        this.City = source["City"];
+        this.State = source["State"];
+        this.Country = source["Country"];
+        this.OriginalTeamID = source["OriginalTeamID"];
+        this.OriginalTeam = source["OriginalTeam"];
+        this.PreviousTeamID = source["PreviousTeamID"];
+        this.PreviousTeam = source["PreviousTeam"];
+        this.Competitiveness = source["Competitiveness"];
+        this.TeamLoyalty = source["TeamLoyalty"];
+        this.PlaytimePreference = source["PlaytimePreference"];
+        this.PlayerMorale = source["PlayerMorale"];
+        this.Personality = source["Personality"];
+        this.RelativeID = source["RelativeID"];
+        this.RelativeType = source["RelativeType"];
+        this.Notes = source["Notes"];
+        this.HasProgressed = source["HasProgressed"];
+        this.ProgramPref = source["ProgramPref"];
+        this.ProfDevPref = source["ProfDevPref"];
+        this.TraditionsPref = source["TraditionsPref"];
+        this.FacilitiesPref = source["FacilitiesPref"];
+        this.AtmospherePref = source["AtmospherePref"];
+        this.AcademicsPref = source["AcademicsPref"];
+        this.ConferencePref = source["ConferencePref"];
+        this.CoachPref = source["CoachPref"];
+        this.SeasonMomentumPref = source["SeasonMomentumPref"];
+        this.AGZShot = source["AGZShot"];
+        this.AGZPass = source["AGZPass"];
+        this.AGZPassBack = source["AGZPassBack"];
+        this.AGZAgility = source["AGZAgility"];
+        this.AGZStickCheck = source["AGZStickCheck"];
+        this.AGZBodyCheck = source["AGZBodyCheck"];
+        this.AZShot = source["AZShot"];
+        this.AZPass = source["AZPass"];
+        this.AZLongPass = source["AZLongPass"];
+        this.AZAgility = source["AZAgility"];
+        this.AZStickCheck = source["AZStickCheck"];
+        this.AZBodyCheck = source["AZBodyCheck"];
+        this.NPass = source["NPass"];
+        this.NAgility = source["NAgility"];
+        this.NStickCheck = source["NStickCheck"];
+        this.NBodyCheck = source["NBodyCheck"];
+        this.DZPass = source["DZPass"];
+        this.DZPassBack = source["DZPassBack"];
+        this.DZAgility = source["DZAgility"];
+        this.DZStickCheck = source["DZStickCheck"];
+        this.DZBodyCheck = source["DZBodyCheck"];
+        this.DGZPass = source["DGZPass"];
+        this.DGZLongPass = source["DGZLongPass"];
+        this.DGZAgility = source["DGZAgility"];
+        this.DGZStickCheck = source["DGZStickCheck"];
+        this.DGZBodyCheck = source["DGZBodyCheck"];
+        this.IsInjured = source["IsInjured"];
+        this.DaysOfRecovery = source["DaysOfRecovery"];
+        this.InjuryName = source["InjuryName"];
+        this.InjuryType = source["InjuryType"];
+        this.InjuryCount = source["InjuryCount"];
+        this.Regression = source["Regression"];
+        this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
+        this.AgilityPotential = source["AgilityPotential"];
+        this.FaceoffsPotential = source["FaceoffsPotential"];
+        this.CloseShotAccuracyPotential = source["CloseShotAccuracyPotential"];
+        this.CloseShotPowerPotential = source["CloseShotPowerPotential"];
+        this.LongShotAccuracyPotential = source["LongShotAccuracyPotential"];
+        this.LongShotPowerPotential = source["LongShotPowerPotential"];
+        this.PassingPotential = source["PassingPotential"];
+        this.PuckHandlingPotential = source["PuckHandlingPotential"];
+        this.StrengthPotential = source["StrengthPotential"];
+        this.BodyCheckingPotential = source["BodyCheckingPotential"];
+        this.StickCheckingPotential = source["StickCheckingPotential"];
+        this.ShotBlockingPotential = source["ShotBlockingPotential"];
+        this.GoalkeepingPotential = source["GoalkeepingPotential"];
+        this.GoalieVisionPotential = source["GoalieVisionPotential"];
+        this.GoalieReboundPotential = source["GoalieReboundPotential"];
+        this.CollegeID = source["CollegeID"];
+        this.Year = source["Year"];
+        this.IsAffiliatePlayer = source["IsAffiliatePlayer"];
+        this.IsWaived = source["IsWaived"];
+        this.IsFreeAgent = source["IsFreeAgent"];
+        this.IsOnTradeBlock = source["IsOnTradeBlock"];
+        this.IsAcceptingOffers = source["IsAcceptingOffers"];
+        this.IsNegotiating = source["IsNegotiating"];
+        this.DraftedTeamID = source["DraftedTeamID"];
+        this.DraftedTeam = source["DraftedTeam"];
+        this.DraftedRound = source["DraftedRound"];
+        this.DraftPickID = source["DraftPickID"];
+        this.DraftedPick = source["DraftedPick"];
+        this.DraftedYearID = source["DraftedYearID"];
+        this.MinimumValue = source["MinimumValue"];
+        this.HasProgressed = source["HasProgressed"];
+        this.Rejections = source["Rejections"];
+        this.AffiliateTeamID = source["AffiliateTeamID"];
+        this.Marketability = source["Marketability"];
+        this.JerseyPrice = source["JerseyPrice"];
+        this.MarketPreference = source["MarketPreference"];
+        this.CompetitivePreference = source["CompetitivePreference"];
+        this.FinancialPreference = source["FinancialPreference"];
+        this.IsEligibleForPlay = source["IsEligibleForPlay"];
+        this.IsUDFA = source["IsUDFA"];
         this.Stats = this.convertValues(source["Stats"], ProfessionalPlayerGameStats);
         this.SeasonStats = this.convertValues(source["SeasonStats"], ProfessionalPlayerSeasonStats);
         this.Contract = this.convertValues(source["Contract"], ProContract);
@@ -3227,6 +3933,7 @@ export class BaseTeam {
     OverallGrade: string;
     OffenseGrade: string;
     DefenseGrade: string;
+    GoalieGrade: string;
     LastLogin: Time;
 
     constructor(source: any = {}) {
@@ -3253,6 +3960,7 @@ export class BaseTeam {
         this.OverallGrade = source["OverallGrade"];
         this.OffenseGrade = source["OffenseGrade"];
         this.DefenseGrade = source["DefenseGrade"];
+        this.GoalieGrade = source["GoalieGrade"];
         this.LastLogin = this.convertValues(source["LastLogin"], Time);
     }
 
@@ -3301,6 +4009,7 @@ export class CollegeTeam {
     OverallGrade: string;
     OffenseGrade: string;
     DefenseGrade: string;
+    GoalieGrade: string;
     LastLogin: Time;
     IsUserCoached: boolean;
     IsClub: boolean;
@@ -3345,6 +4054,7 @@ export class CollegeTeam {
         this.OverallGrade = source["OverallGrade"];
         this.OffenseGrade = source["OffenseGrade"];
         this.DefenseGrade = source["DefenseGrade"];
+        this.GoalieGrade = source["GoalieGrade"];
         this.LastLogin = this.convertValues(source["LastLogin"], Time);
         this.IsUserCoached = source["IsUserCoached"];
         this.IsClub = source["IsClub"];
@@ -3407,6 +4117,7 @@ export class ProfessionalTeam {
     OverallGrade: string;
     OffenseGrade: string;
     DefenseGrade: string;
+    GoalieGrade: string;
     LastLogin: Time;
     Owner: string;
     GM: string;
@@ -3444,6 +4155,7 @@ export class ProfessionalTeam {
         this.OverallGrade = source["OverallGrade"];
         this.OffenseGrade = source["OffenseGrade"];
         this.DefenseGrade = source["DefenseGrade"];
+        this.GoalieGrade = source["GoalieGrade"];
         this.LastLogin = this.convertValues(source["LastLogin"], Time);
         this.Owner = source["Owner"];
         this.GM = source["GM"];
@@ -3828,12 +4540,14 @@ export class ProfessionalGame {
     IsPlayoffGame: boolean;
     IsRivalryGame: boolean;
     GameComplete: boolean;
+    IsRevealed: boolean;
     IsOvertime: boolean;
     IsShootout: boolean;
     GameTitle: string;
     NextGameID: number;
     NextGameHOA: string;
     IsPreseason: boolean;
+    LeagueID: number;
     SeriesID: number;
     IsDivisional: boolean;
     IsStanleyCup: boolean;
@@ -3878,12 +4592,14 @@ export class ProfessionalGame {
         this.IsPlayoffGame = source["IsPlayoffGame"];
         this.IsRivalryGame = source["IsRivalryGame"];
         this.GameComplete = source["GameComplete"];
+        this.IsRevealed = source["IsRevealed"];
         this.IsOvertime = source["IsOvertime"];
         this.IsShootout = source["IsShootout"];
         this.GameTitle = source["GameTitle"];
         this.NextGameID = source["NextGameID"];
         this.NextGameHOA = source["NextGameHOA"];
         this.IsPreseason = source["IsPreseason"];
+        this.LeagueID = source["LeagueID"];
         this.SeriesID = source["SeriesID"];
         this.IsDivisional = source["IsDivisional"];
         this.IsStanleyCup = source["IsStanleyCup"];
@@ -4034,6 +4750,154 @@ export class ProfessionalStandings {
         this.IsRunnerUp = source["IsRunnerUp"];
         this.IsNationalChampion = source["IsNationalChampion"];
         this.DivisionID = source["DivisionID"];
+    }
+
+	convertValues(a: any, classs: any, asMap: boolean = false): any {
+	    if (!a) {
+	        return a;
+	    }
+	    if (Array.isArray(a)) {
+	        return (a as any[]).map(elem => this.convertValues(elem, classs));
+	    } else if ("object" === typeof a) {
+	        if (asMap) {
+	            for (const key of Object.keys(a)) {
+	                a[key] = new classs(a[key]);
+	            }
+	            return a;
+	        }
+	        return new classs(a);
+	    }
+	    return a;
+	}
+}
+export class CHLGameRequest {
+    ID: number;
+    CreatedAt: Time;
+    UpdatedAt: Time;
+    DeletedAt: DeletedAt;
+    HomeTeamID: number;
+    AwayTeamID: number;
+    SendingTeamID: number;
+    RequestingTeamID: number;
+    IsAccepted: boolean;
+    IsApproved: boolean;
+    ArenaID: number;
+    Arena: string;
+    IsNeutralSite: boolean;
+    SeasonID: number;
+    WeekID: number;
+    Week: number;
+    Timeslot: string;
+    IsPreseason: boolean;
+
+    constructor(source: any = {}) {
+        if ('string' === typeof source) source = JSON.parse(source);
+        this.ID = source["ID"];
+        this.CreatedAt = this.convertValues(source["CreatedAt"], Time);
+        this.UpdatedAt = this.convertValues(source["UpdatedAt"], Time);
+        this.DeletedAt = this.convertValues(source["DeletedAt"], DeletedAt);
+        this.HomeTeamID = source["HomeTeamID"];
+        this.AwayTeamID = source["AwayTeamID"];
+        this.SendingTeamID = source["SendingTeamID"];
+        this.RequestingTeamID = source["RequestingTeamID"];
+        this.IsAccepted = source["IsAccepted"];
+        this.IsApproved = source["IsApproved"];
+        this.ArenaID = source["ArenaID"];
+        this.Arena = source["Arena"];
+        this.IsNeutralSite = source["IsNeutralSite"];
+        this.SeasonID = source["SeasonID"];
+        this.WeekID = source["WeekID"];
+        this.Week = source["Week"];
+        this.Timeslot = source["Timeslot"];
+        this.IsPreseason = source["IsPreseason"];
+    }
+
+	convertValues(a: any, classs: any, asMap: boolean = false): any {
+	    if (!a) {
+	        return a;
+	    }
+	    if (Array.isArray(a)) {
+	        return (a as any[]).map(elem => this.convertValues(elem, classs));
+	    } else if ("object" === typeof a) {
+	        if (asMap) {
+	            for (const key of Object.keys(a)) {
+	                a[key] = new classs(a[key]);
+	            }
+	            return a;
+	        }
+	        return new classs(a);
+	    }
+	    return a;
+	}
+}
+export class HockeyInvitationalRequest {
+    ID: number;
+    CreatedAt: Time;
+    UpdatedAt: Time;
+    DeletedAt: DeletedAt;
+    TeamID: number;
+    InvitationalID: number;
+    SeasonID: number;
+    ConferenceID: number;
+    IsAccepted: boolean;
+    IsApproved: boolean;
+
+    constructor(source: any = {}) {
+        if ('string' === typeof source) source = JSON.parse(source);
+        this.ID = source["ID"];
+        this.CreatedAt = this.convertValues(source["CreatedAt"], Time);
+        this.UpdatedAt = this.convertValues(source["UpdatedAt"], Time);
+        this.DeletedAt = this.convertValues(source["DeletedAt"], DeletedAt);
+        this.TeamID = source["TeamID"];
+        this.InvitationalID = source["InvitationalID"];
+        this.SeasonID = source["SeasonID"];
+        this.ConferenceID = source["ConferenceID"];
+        this.IsAccepted = source["IsAccepted"];
+        this.IsApproved = source["IsApproved"];
+    }
+
+	convertValues(a: any, classs: any, asMap: boolean = false): any {
+	    if (!a) {
+	        return a;
+	    }
+	    if (Array.isArray(a)) {
+	        return (a as any[]).map(elem => this.convertValues(elem, classs));
+	    } else if ("object" === typeof a) {
+	        if (asMap) {
+	            for (const key of Object.keys(a)) {
+	                a[key] = new classs(a[key]);
+	            }
+	            return a;
+	        }
+	        return new classs(a);
+	    }
+	    return a;
+	}
+}
+export class HockeyInvitational {
+    ID: number;
+    CreatedAt: Time;
+    UpdatedAt: Time;
+    DeletedAt: DeletedAt;
+    Name: string;
+    ArenaID: number;
+    TotalTeams: number;
+    Week: number;
+    IsTournament: boolean;
+    InterConferenceOnly: boolean;
+
+    constructor(source: any = {}) {
+        if ('string' === typeof source) source = JSON.parse(source);
+        this.ID = source["ID"];
+        this.CreatedAt = this.convertValues(source["CreatedAt"], Time);
+        this.UpdatedAt = this.convertValues(source["UpdatedAt"], Time);
+        this.DeletedAt = this.convertValues(source["DeletedAt"], DeletedAt);
+        this.Name = source["Name"];
+        this.ArenaID = source["ArenaID"];
+        this.TotalTeams = source["TotalTeams"];
+        this.Week = source["Week"];
+        this.IsTournament = source["IsTournament"];
+        this.InterConferenceOnly = source["InterConferenceOnly"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -4546,15 +5410,20 @@ export class CollegeGame {
     IsPlayoffGame: boolean;
     IsRivalryGame: boolean;
     GameComplete: boolean;
+    IsRevealed: boolean;
     IsOvertime: boolean;
     IsShootout: boolean;
     GameTitle: string;
     NextGameID: number;
     NextGameHOA: string;
     IsPreseason: boolean;
+    LeagueID: number;
     IsNationalChampionship: boolean;
     IsConferenceTournament: boolean;
     IsInvitational: boolean;
+    InvitationalID: number;
+    LosingGameID: number;
+    LosingGameHOA: string;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -4595,15 +5464,20 @@ export class CollegeGame {
         this.IsPlayoffGame = source["IsPlayoffGame"];
         this.IsRivalryGame = source["IsRivalryGame"];
         this.GameComplete = source["GameComplete"];
+        this.IsRevealed = source["IsRevealed"];
         this.IsOvertime = source["IsOvertime"];
         this.IsShootout = source["IsShootout"];
         this.GameTitle = source["GameTitle"];
         this.NextGameID = source["NextGameID"];
         this.NextGameHOA = source["NextGameHOA"];
         this.IsPreseason = source["IsPreseason"];
+        this.LeagueID = source["LeagueID"];
         this.IsNationalChampionship = source["IsNationalChampionship"];
         this.IsConferenceTournament = source["IsConferenceTournament"];
         this.IsInvitational = source["IsInvitational"];
+        this.InvitationalID = source["InvitationalID"];
+        this.LosingGameID = source["LosingGameID"];
+        this.LosingGameHOA = source["LosingGameHOA"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -4805,8 +5679,8 @@ export class RecruitingTeamProfile {
     AIStarMin: number;
     AIStarMax: number;
     Recruiter: string;
-    OffensiveScheme: string;
-    DefensiveScheme: string;
+    OffensiveSystem: number;
+    DefensiveSystem: number;
     Y1Rank: number;
     Y2Rank: number;
     Y3Rank: number;
@@ -4852,8 +5726,8 @@ export class RecruitingTeamProfile {
         this.AIStarMin = source["AIStarMin"];
         this.AIStarMax = source["AIStarMax"];
         this.Recruiter = source["Recruiter"];
-        this.OffensiveScheme = source["OffensiveScheme"];
-        this.DefensiveScheme = source["DefensiveScheme"];
+        this.OffensiveSystem = source["OffensiveSystem"];
+        this.DefensiveSystem = source["DefensiveSystem"];
         this.Y1Rank = source["Y1Rank"];
         this.Y2Rank = source["Y2Rank"];
         this.Y3Rank = source["Y3Rank"];
@@ -4921,6 +5795,7 @@ export class Recruit {
     DisciplineDeviation: number;
     InjuryDeviation: number;
     PrimeAge: number;
+    RetirementAge: number;
     Clutch: number;
     HighSchool: string;
     City: string;
@@ -4981,6 +5856,7 @@ export class Recruit {
     InjuryCount: number;
     Regression: number;
     DecayRate: number;
+    IsInjuryReserve: boolean;
     AgilityPotential: number;
     FaceoffsPotential: number;
     CloseShotAccuracyPotential: number;
@@ -5052,6 +5928,7 @@ export class Recruit {
         this.DisciplineDeviation = source["DisciplineDeviation"];
         this.InjuryDeviation = source["InjuryDeviation"];
         this.PrimeAge = source["PrimeAge"];
+        this.RetirementAge = source["RetirementAge"];
         this.Clutch = source["Clutch"];
         this.HighSchool = source["HighSchool"];
         this.City = source["City"];
@@ -5112,6 +5989,7 @@ export class Recruit {
         this.InjuryCount = source["InjuryCount"];
         this.Regression = source["Regression"];
         this.DecayRate = source["DecayRate"];
+        this.IsInjuryReserve = source["IsInjuryReserve"];
         this.AgilityPotential = source["AgilityPotential"];
         this.FaceoffsPotential = source["FaceoffsPotential"];
         this.CloseShotAccuracyPotential = source["CloseShotAccuracyPotential"];
@@ -5479,6 +6357,16 @@ export class CollegeStandings {
     IsPostSeasonQualified: boolean;
     IsQuarterfinals: boolean;
     IsFrozenFour: boolean;
+    PreseasonRank: number;
+    PairwiseRank: number;
+    RPIRank: number;
+    RPI: number;
+    SOS: number;
+    SOR: number;
+    Tier1Wins: number;
+    Tier2Wins: number;
+    BadLosses: number;
+    ConferenceStrengthAdj: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -5520,6 +6408,16 @@ export class CollegeStandings {
         this.IsPostSeasonQualified = source["IsPostSeasonQualified"];
         this.IsQuarterfinals = source["IsQuarterfinals"];
         this.IsFrozenFour = source["IsFrozenFour"];
+        this.PreseasonRank = source["PreseasonRank"];
+        this.PairwiseRank = source["PairwiseRank"];
+        this.RPIRank = source["RPIRank"];
+        this.RPI = source["RPI"];
+        this.SOS = source["SOS"];
+        this.SOR = source["SOR"];
+        this.Tier1Wins = source["Tier1Wins"];
+        this.Tier2Wins = source["Tier2Wins"];
+        this.BadLosses = source["BadLosses"];
+        this.ConferenceStrengthAdj = source["ConferenceStrengthAdj"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -5545,6 +6443,8 @@ export class BootstrapData {
     AllCollegeTeams: CollegeTeam[];
     CollegeStandings: CollegeStandings[];
     CollegeRosterMap: {[key: uint]: CollegePlayer[]};
+    HistoricCollegePlayers: CollegePlayer[];
+    RetiredProPlayers: ProfessionalPlayer[];
     Recruits: Croot[];
     RecruitProfiles: RecruitPlayerProfile[];
     TeamProfileMap: {[key: uint]: RecruitingTeamProfile};
@@ -5555,14 +6455,19 @@ export class BootstrapData {
     CollegeNews: NewsLog[];
     CollegeNotifications: Notification[];
     AllCollegeGames: CollegeGame[];
-    CHLGameplan: CollegeGameplan;
+    CHLGameplanMap: {[key: uint]: CollegeGameplan};
+    CollegeLineupsMap: {[key: uint]: CollegeLineup[]};
     CollegeTeamLineups: CollegeLineup[];
     CollegeTeamShootoutLineup: CollegeShootoutLineup;
+    CollegeShootoutLineupsMap: {[key: uint]: CollegeShootoutLineup};
     TopCHLGoals: CollegePlayer[];
     TopCHLAssists: CollegePlayer[];
     TopCHLSaves: CollegePlayer[];
     CollegePoll: CollegePollSubmission;
     OfficialPolls: CollegePollOfficial[];
+    HockeyInvitationals: HockeyInvitational[];
+    HockeyInvitationalRequests: HockeyInvitationalRequest[];
+    CollegeGameRequests: CHLGameRequest[];
     ProTeam: ProfessionalTeam;
     AllProTeams: ProfessionalTeam[];
     ProStandings: ProfessionalStandings[];
@@ -5578,15 +6483,17 @@ export class BootstrapData {
     ProNews: NewsLog[];
     ProNotifications: Notification[];
     AllProGames: ProfessionalGame[];
-    PHLGameplan: ProGameplan;
+    PHLGameplanMap: {[key: uint]: ProGameplan};
+    ProLineupsMap: {[key: uint]: ProfessionalLineup[]};
     ProTeamLineups: ProfessionalLineup[];
+    ProShootoutLineupsMap: {[key: uint]: ProfessionalShootoutLineup};
     ProTeamShootoutLineup: ProfessionalShootoutLineup;
     FaceData: {[key: uint]: FaceDataResponse};
     ContractMap: {[key: uint]: ProContract};
     ExtensionMap: {[key: uint]: ExtensionOffer};
     ProTradeProposalMap: {[key: uint]: TradeProposal[]};
     ProTradePreferenceMap: {[key: uint]: TradePreferences};
-    DraftPicks: DraftPick[];
+    DraftPicks: {[key: uint]: DraftPick[]};
     DraftablePlayers: DraftablePlayer[];
 
     constructor(source: any = {}) {
@@ -5595,6 +6502,8 @@ export class BootstrapData {
         this.AllCollegeTeams = this.convertValues(source["AllCollegeTeams"], CollegeTeam);
         this.CollegeStandings = this.convertValues(source["CollegeStandings"], CollegeStandings);
         this.CollegeRosterMap = source["CollegeRosterMap"];
+        this.HistoricCollegePlayers = this.convertValues(source["HistoricCollegePlayers"], CollegePlayer);
+        this.RetiredProPlayers = this.convertValues(source["RetiredProPlayers"], ProfessionalPlayer);
         this.Recruits = this.convertValues(source["Recruits"], Croot);
         this.RecruitProfiles = this.convertValues(source["RecruitProfiles"], RecruitPlayerProfile);
         this.TeamProfileMap = source["TeamProfileMap"];
@@ -5605,14 +6514,19 @@ export class BootstrapData {
         this.CollegeNews = this.convertValues(source["CollegeNews"], NewsLog);
         this.CollegeNotifications = this.convertValues(source["CollegeNotifications"], Notification);
         this.AllCollegeGames = this.convertValues(source["AllCollegeGames"], CollegeGame);
-        this.CHLGameplan = this.convertValues(source["CHLGameplan"], CollegeGameplan);
+        this.CHLGameplanMap = this.convertValues(source["CHLGameplanMap"], CollegeGameplan, true);
+        this.CollegeLineupsMap = source["CollegeLineupsMap"];
         this.CollegeTeamLineups = this.convertValues(source["CollegeTeamLineups"], CollegeLineup);
         this.CollegeTeamShootoutLineup = this.convertValues(source["CollegeTeamShootoutLineup"], CollegeShootoutLineup);
+        this.CollegeShootoutLineupsMap = this.convertValues(source["CollegeShootoutLineupsMap"], CollegeShootoutLineup, true);
         this.TopCHLGoals = this.convertValues(source["TopCHLGoals"], CollegePlayer);
         this.TopCHLAssists = this.convertValues(source["TopCHLAssists"], CollegePlayer);
         this.TopCHLSaves = this.convertValues(source["TopCHLSaves"], CollegePlayer);
         this.CollegePoll = this.convertValues(source["CollegePoll"], CollegePollSubmission);
         this.OfficialPolls = this.convertValues(source["OfficialPolls"], CollegePollOfficial);
+        this.HockeyInvitationals = this.convertValues(source["HockeyInvitationals"], HockeyInvitational);
+        this.HockeyInvitationalRequests = this.convertValues(source["HockeyInvitationalRequests"], HockeyInvitationalRequest);
+        this.CollegeGameRequests = this.convertValues(source["CollegeGameRequests"], CHLGameRequest);
         this.ProTeam = this.convertValues(source["ProTeam"], ProfessionalTeam);
         this.AllProTeams = this.convertValues(source["AllProTeams"], ProfessionalTeam);
         this.ProStandings = this.convertValues(source["ProStandings"], ProfessionalStandings);
@@ -5628,15 +6542,17 @@ export class BootstrapData {
         this.ProNews = this.convertValues(source["ProNews"], NewsLog);
         this.ProNotifications = this.convertValues(source["ProNotifications"], Notification);
         this.AllProGames = this.convertValues(source["AllProGames"], ProfessionalGame);
-        this.PHLGameplan = this.convertValues(source["PHLGameplan"], ProGameplan);
+        this.PHLGameplanMap = this.convertValues(source["PHLGameplanMap"], ProGameplan, true);
+        this.ProLineupsMap = source["ProLineupsMap"];
         this.ProTeamLineups = this.convertValues(source["ProTeamLineups"], ProfessionalLineup);
+        this.ProShootoutLineupsMap = this.convertValues(source["ProShootoutLineupsMap"], ProfessionalShootoutLineup, true);
         this.ProTeamShootoutLineup = this.convertValues(source["ProTeamShootoutLineup"], ProfessionalShootoutLineup);
         this.FaceData = this.convertValues(source["FaceData"], FaceDataResponse, true);
         this.ContractMap = this.convertValues(source["ContractMap"], ProContract, true);
         this.ExtensionMap = this.convertValues(source["ExtensionMap"], ExtensionOffer, true);
         this.ProTradeProposalMap = source["ProTradeProposalMap"];
         this.ProTradePreferenceMap = this.convertValues(source["ProTradePreferenceMap"], TradePreferences, true);
-        this.DraftPicks = this.convertValues(source["DraftPicks"], DraftPick);
+        this.DraftPicks = source["DraftPicks"];
         this.DraftablePlayers = this.convertValues(source["DraftablePlayers"], DraftablePlayer);
     }
 
@@ -6067,6 +6983,11 @@ export class TeamRequest {
     IsApproved: boolean;
     IsActive: boolean;
     Role: string;
+    DiscordUsername: string;
+    HowMuchTimeAnswer: string;
+    HowDidYouHearAboutSimSN: string;
+    CommunityReference: string;
+    AboutYourself: string;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -6075,6 +6996,11 @@ export class TeamRequest {
         this.IsApproved = source["IsApproved"];
         this.IsActive = source["IsActive"];
         this.Role = source["Role"];
+        this.DiscordUsername = source["DiscordUsername"];
+        this.HowMuchTimeAnswer = source["HowMuchTimeAnswer"];
+        this.HowDidYouHearAboutSimSN = source["HowDidYouHearAboutSimSN"];
+        this.CommunityReference = source["CommunityReference"];
+        this.AboutYourself = source["AboutYourself"];
     }
 }
 export class CollegeTeamRequest {
@@ -6087,6 +7013,11 @@ export class CollegeTeamRequest {
     IsApproved: boolean;
     IsActive: boolean;
     Role: string;
+    DiscordUsername: string;
+    HowMuchTimeAnswer: string;
+    HowDidYouHearAboutSimSN: string;
+    CommunityReference: string;
+    AboutYourself: string;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -6099,6 +7030,11 @@ export class CollegeTeamRequest {
         this.IsApproved = source["IsApproved"];
         this.IsActive = source["IsActive"];
         this.Role = source["Role"];
+        this.DiscordUsername = source["DiscordUsername"];
+        this.HowMuchTimeAnswer = source["HowMuchTimeAnswer"];
+        this.HowDidYouHearAboutSimSN = source["HowDidYouHearAboutSimSN"];
+        this.CommunityReference = source["CommunityReference"];
+        this.AboutYourself = source["AboutYourself"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -6129,6 +7065,11 @@ export class ProTeamRequest {
     IsApproved: boolean;
     IsActive: boolean;
     Role: string;
+    DiscordUsername: string;
+    HowMuchTimeAnswer: string;
+    HowDidYouHearAboutSimSN: string;
+    CommunityReference: string;
+    AboutYourself: string;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -6141,6 +7082,11 @@ export class ProTeamRequest {
         this.IsApproved = source["IsApproved"];
         this.IsActive = source["IsActive"];
         this.Role = source["Role"];
+        this.DiscordUsername = source["DiscordUsername"];
+        this.HowMuchTimeAnswer = source["HowMuchTimeAnswer"];
+        this.HowDidYouHearAboutSimSN = source["HowDidYouHearAboutSimSN"];
+        this.CommunityReference = source["CommunityReference"];
+        this.AboutYourself = source["AboutYourself"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -6436,9 +7382,12 @@ export class TeamRecordResponse {
     CurrentSeasonLosses: number;
     PostSeasonWins: number;
     PostSeasonLosses: number;
+    Playoffs: string[];
+    FrozenFours: string[];
     ConferenceChampionships: string[];
     DivisionTitles: string[];
     NationalChampionships: string[];
+    RunnerUps: string[];
     TopPlayers: TopPlayer[];
 
     constructor(source: any = {}) {
@@ -6449,9 +7398,12 @@ export class TeamRecordResponse {
         this.CurrentSeasonLosses = source["CurrentSeasonLosses"];
         this.PostSeasonWins = source["PostSeasonWins"];
         this.PostSeasonLosses = source["PostSeasonLosses"];
+        this.Playoffs = source["Playoffs"];
+        this.FrozenFours = source["FrozenFours"];
         this.ConferenceChampionships = source["ConferenceChampionships"];
         this.DivisionTitles = source["DivisionTitles"];
         this.NationalChampionships = source["NationalChampionships"];
+        this.RunnerUps = source["RunnerUps"];
         this.TopPlayers = this.convertValues(source["TopPlayers"], TopPlayer);
     }
 
@@ -6551,6 +7503,8 @@ export class BasePlayerStats {
     InjuryName: string;
     InjuryType: string;
     GameType: number;
+    LineType: number;
+    Line: number;
 
     constructor(source: any = {}) {
         if ('string' === typeof source) source = JSON.parse(source);
@@ -6602,6 +7556,8 @@ export class BasePlayerStats {
         this.InjuryName = source["InjuryName"];
         this.InjuryType = source["InjuryType"];
         this.GameType = source["GameType"];
+        this.LineType = source["LineType"];
+        this.Line = source["Line"];
     }
 
 	convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -6805,6 +7761,7 @@ export class Timestamp {
     PreseasonPhase: number;
     IsPreseason: boolean;
     SeasonPhase: number;
+    Phase: number;
     IsTesting: boolean;
     TestRunNum: number;
 
@@ -6852,6 +7809,7 @@ export class Timestamp {
         this.PreseasonPhase = source["PreseasonPhase"];
         this.IsPreseason = source["IsPreseason"];
         this.SeasonPhase = source["SeasonPhase"];
+        this.Phase = source["Phase"];
         this.IsTesting = source["IsTesting"];
         this.TestRunNum = source["TestRunNum"];
     }

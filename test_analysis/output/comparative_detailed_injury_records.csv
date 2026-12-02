@@ -1,0 +1,93 @@
+injury_id,injury_type,severity,position,player_name,team,recovery_days,game_number,home_team,away_team,game_score,causing_event,test_folder,folder_game_number,global_injury_id
+1,Cut/Laceration,Minor,F,Jamie Johns,WMU,2,27,WMU,West Virginia,3-0,Box Score Analysis,test_run_105,27,1
+2,Broken Hand,Severe,F,Ristia Brankov,NMU,20,29,Northern Michigan,Colgate,0-2,Box Score Analysis,test_run_105,29,2
+1,Hip Pointer,Minor,D,Oskar Riesen,FGCU,7,6,Florida Gulf Coast,Merrimack,1-4,Box Score Analysis,test_run_107,6,3
+1,Back Strain,Minor,C,Gerald Greaves,UNO,4,14,Nebraska-Omaha,Oklahoma State,4-0,Box Score Analysis,test_run_109,14,4
+2,Cut/Laceration,Minor,C,Clarence Hobbs,FGCU,3,32,Florida Gulf Coast,Minnesota-Duluth,2-2,Box Score Analysis,test_run_109,32,5
+1,Bruising,Minor,F,Gregory Cochrane,CANI,1,24,Minot State,Canisius,2-0,Box Score Analysis,test_run_110,24,6
+2,General Soreness,Minor,D,Maksim Vasil'ev,NE,2,38,Northeastern,Ferris State,2-2,Box Score Analysis,test_run_110,38,7
+1,Rib Injury,Moderate,C,Bryan Engelmann,PNST,18,27,Penn State,North Dakota,0-0,Box Score Analysis,test_run_111,27,8
+1,Shoulder Separation,Moderate,C,Tristain Charron,NU,20,36,Bowling Green State,Niagara,5-1,Box Score Analysis,test_run_112,36,9
+1,Back Strain,Minor,D,Henry Rauscher,STON,8,29,North Dakota,Stonehill,2-5,Box Score Analysis,test_run_115,29,10
+2,Back Strain,Minor,D,Nathan Petersen,LIU,9,33,Merrimack,Long Island,4-1,Box Score Analysis,test_run_115,33,11
+1,Elbow Injury,Minor,C,Oscar Samuelsson,OSU,10,33,Ohio State,UMass-Lowell,4-0,Box Score Analysis,test_run_117,33,12
+1,Ankle Sprain,Minor,C,Sture Blom,UML,7,31,UMass-Lowell,Bowling Green State,2-3,Box Score Analysis,test_run_118,31,13
+1,Rib Injury,Moderate,C,Jerry Rhine,UNO,10,22,Nebraska-Omaha,Vermont,2-1,Box Score Analysis,test_run_119,22,14
+1,Back Strain,Minor,C,Noah Dupont,STL,11,20,St. Lawrence,Maryville,2-1,Box Score Analysis,test_run_120,20,15
+1,Elbow Injury,Minor,D,Fernando Gertz,OSU,4,34,Ohio State,Penn State,3-1,Box Score Analysis,test_run_122,34,16
+1,Broken Wrist,Severe,F,Michel Houde,MINOT,20,16,Minot State,Lindenwood,1-2,Box Score Analysis,test_run_123,16,17
+2,Elbow Injury,Minor,D,Savvatii Brylin,MRMK,6,26,Merrimack,Maine,5-0,Box Score Analysis,test_run_123,26,18
+3,Ankle Sprain,Minor,C,Riurik Polich,PROV,12,32,Providence,Northern Michigan,3-0,Box Score Analysis,test_run_123,32,19
+1,Rib Injury,Moderate,D,Axel Harrison,BSU,14,12,Augustana,Bemidji State,2-4,Box Score Analysis,test_run_124,12,20
+2,Concussion,Severe,D,Magnus Martinsen,MINN,8,18,Minnesota,Niagara,3-0,Box Score Analysis,test_run_124,18,21
+3,Cut/Laceration,Minor,G,Michel Rioux,SHU,2,27,Sacred Heart,Merrimack,2-3,Box Score Analysis,test_run_124,27,22
+1,General Soreness,Minor,D,Mikhail Volkov,STCL,1,20,Anchorage,St. Cloud State,2-1,Box Score Analysis,test_run_126,20,23
+2,Ankle Sprain,Minor,C,Joshua Connell,NE,12,23,Colorado College,Northeastern,3-2,Box Score Analysis,test_run_126,23,24
+3,General Soreness,Minor,C,Mark Colton,ND,2,35,Notre Dame,RPI,1-0,Box Score Analysis,test_run_126,35,25
+1,Shoulder Separation,Moderate,F,Callum Thielen,STL,7,40,Fairbanks,St. Lawrence,3-1,Box Score Analysis,test_run_128,40,26
+1,Back Strain,Minor,D,Cristian Goin,MSU,7,21,Army,Michigan State,0-0,Box Score Analysis,test_run_131,21,27
+2,Rib Injury,Moderate,F,Travis Cyr,MIAO,11,28,Bowling Green State,Miami (OH),4-2,Box Score Analysis,test_run_131,28,28
+3,Rib Injury,Moderate,D,Koninklijke Philips,CC,11,35,Colorado College,Harvard,2-2,Box Score Analysis,test_run_131,35,29
+1,Bruising,Minor,D,Paolo Schoch,HARV,1,21,Oregon,Harvard,3-3,Box Score Analysis,test_run_133,21,30
+2,Hip Pointer,Minor,D,Ville Heronen,QUIN,4,27,Quinnipiac,Merrimack,1-0,Box Score Analysis,test_run_133,27,31
+1,Broken Wrist,Severe,F,Holger Addison,PRIN,24,2,Princeton,Augustana,4-3,Box Score Analysis,test_run_134,2,32
+1,Hip Pointer,Minor,C,Ivan Fredheim,MRCY,6,7,Mercyhurst,Dartmouth,3-0,Box Score Analysis,test_run_137,7,33
+2,Cut/Laceration,Minor,D,Dominik Benes,STMN,3,25,Boston University,St. Thomas,2-3,Box Score Analysis,test_run_137,25,34
+1,Bruising,Minor,F,Francisco Mckeehan,WISC,1,31,Wisconsin,Bentley,2-1,Box Score Analysis,test_run_138,31,35
+1,Knee Sprain,Moderate,D,Rene Roy,MRCY,20,15,Mercyhurst,Colorado College,4-2,Box Score Analysis,test_run_140,15,36
+2,Concussion,Severe,D,Oskar Riesen,FGCU,7,31,Florida Gulf Coast,Lake Superior State,1-2,Box Score Analysis,test_run_140,31,37
+1,Bruising,Minor,C,Dyno Megalodon,LIU,2,10,Long Island,Simon Fraser,4-1,Box Score Analysis,test_run_142,10,38
+2,Concussion,Severe,C,Joey van Riemsdyk,STL,8,31,St. Lawrence,Maryville,3-1,Box Score Analysis,test_run_142,31,39
+3,Broken Hand,Severe,C,David Tomson,ASU,20,33,Arizona State,Minnesota State,4-2,Box Score Analysis,test_run_142,33,40
+1,Cut/Laceration,Minor,C,Bob Tapia,DART,2,18,Lake Superior State,Dartmouth,1-0,Box Score Analysis,test_run_145,18,41
+1,Shoulder Separation,Moderate,F,Vladimir Stepanov,MRMK,11,3,Clarkson,Merrimack,3-1,Box Score Analysis,test_run_146,3,42
+2,Back Strain,Minor,F,Damien Norwich,MINOT,4,23,Minot State,Oklahoma State,2-2,Box Score Analysis,test_run_146,23,43
+3,Back Strain,Minor,C,Mathias Larsen,CANI,6,28,Yale,Canisius,6-2,Box Score Analysis,test_run_146,28,44
+1,General Soreness,Minor,D,Antoine Savard,MTU,1,29,Augustana,Michigan Tech,1-4,Box Score Analysis,test_run_147,29,45
+1,General Soreness,Minor,F,Nikita Kozlov,YALE,2,14,Yale,New Hampshire,5-2,Box Score Analysis,test_run_149,14,46
+2,Bruising,Minor,D,Jack Pariseau,BENT,1,15,Merrimack,Bentley,3-1,Box Score Analysis,test_run_149,15,47
+3,Concussion,Severe,D,Larry Ogburn,OKST,10,25,Mercyhurst,Oklahoma State,5-0,Box Score Analysis,test_run_149,25,48
+4,General Soreness,Minor,D,Collin Burke,STL,2,37,St. Lawrence,Air Force,4-3,Box Score Analysis,test_run_149,37,49
+1,Rib Injury,Moderate,F,Douglas Essex,MND,10,22,Minnesota-Duluth,Mercyhurst,4-2,Box Score Analysis,test_run_150,22,50
+1,Shoulder Separation,Moderate,F,Jason Mckeehan,MTU,21,3,Michigan Tech,Union,2-0,Box Score Analysis,test_run_152,3,51
+1,Cut/Laceration,Minor,F,Jiri Stanek,HARV,1,8,Harvard,Alabama-Huntsville,0-2,Box Score Analysis,test_run_154,8,52
+2,Bruising,Minor,F,Hunter Alt,SDST,2,34,South Dakota State,West Virginia,3-2,Box Score Analysis,test_run_154,34,53
+1,Cut/Laceration,Minor,D,Earl Foley,BGSU,3,26,Bowling Green State,Lake Superior State,1-0,Box Score Analysis,test_run_155,26,54
+1,Broken Hand,Severe,D,Herbert Derksen,DU,15,24,Denver,Northeastern,2-3,Box Score Analysis,test_run_158,24,55
+1,Back Strain,Minor,D,Benoit Lamoureux,VT,8,33,Vermont,Michigan Tech,1-4,Box Score Analysis,test_run_159,33,56
+2,Rib Injury,Moderate,F,Simon Skoglund,LIU,7,35,St. Cloud State,Long Island,3-0,Box Score Analysis,test_run_159,35,57
+1,Elbow Injury,Minor,D,Daniel Durand,AGUS,4,22,Augustana,St. Cloud State,2-2,Box Score Analysis,test_run_160,22,58
+1,General Soreness,Minor,C,Damon Ranallo,NMU,1,8,Northern Michigan,Oklahoma State,3-1,Box Score Analysis,test_run_162,8,59
+2,Ankle Sprain,Minor,F,Randy Milne,AGUS,13,16,Augustana,Miami (OH),3-0,Box Score Analysis,test_run_162,16,60
+3,Rib Injury,Moderate,F,William Robidoux,UNH,14,20,New Hampshire,Ferris State,0-2,Box Score Analysis,test_run_162,20,61
+1,Rib Injury,Moderate,F,Amos Bobylev,MSU,12,33,Michigan State,St. Thomas,3-0,Box Score Analysis,test_run_163,33,62
+1,Shoulder Separation,Moderate,F,Emile Mercier,MINN,19,13,Wisconsin,Minnesota,1-4,Box Score Analysis,test_run_164,13,63
+2,Ankle Sprain,Minor,F,Louis Tynan,WISC,7,13,Wisconsin,Minnesota,1-4,Box Score Analysis,test_run_164,13,64
+3,Bruising,Minor,D,Philippe Charette,DART,2,25,Dartmouth,Fairbanks,1-0,Box Score Analysis,test_run_164,25,65
+4,Back Strain,Minor,D,Vidar Kristensen,MSU,9,27,Sacred Heart,Michigan State,0-1,Box Score Analysis,test_run_164,27,66
+1,Bruising,Minor,C,Brady Oberholtzer,BU,2,15,Cornell,Boston University,2-2,Box Score Analysis,test_run_165,15,67
+2,Bruising,Minor,F,Devon Compher,WVU,3,22,Michigan,West Virginia,4-3,Box Score Analysis,test_run_165,22,68
+3,Shoulder Separation,Moderate,F,Roland Prevost,UAH,21,35,St. Olaf's,Alabama-Huntsville,4-1,Box Score Analysis,test_run_165,35,69
+4,Bruising,Minor,C,Savvatii Ozhiganov,HC,1,39,Colgate,Holy Cross,4-3,Box Score Analysis,test_run_165,39,70
+1,Ankle Sprain,Minor,D,Xavier Higby,COR,5,11,Ohio State,Cornell,2-1,Box Score Analysis,test_run_166,11,71
+1,Hip Pointer,Minor,F,George Browne,MICH,5,10,Michigan,Maine,8-0,Box Score Analysis,test_run_168,10,72
+1,Concussion,Severe,C,James Byfield,YALE,14,26,Yale,Air Force,2-1,Box Score Analysis,test_run_169,26,73
+1,Knee Sprain,Moderate,D,Ernest Hoggan,VT,9,36,Denver,Vermont,1-0,Box Score Analysis,test_run_170,36,74
+1,General Soreness,Minor,D,Sean Luna,BC,2,30,Boston College,Tennessee State,1-2,Box Score Analysis,test_run_171,30,75
+1,General Soreness,Minor,F,Sami Kuusisto,NE,1,3,Clarkson,Northeastern,11-0,Box Score Analysis,test_run_172,3,76
+1,General Soreness,Minor,F,Herbert Pushor,DART,1,19,Michigan Tech,Dartmouth,6-0,Box Score Analysis,test_run_174,19,77
+2,Hip Pointer,Minor,F,Guy Dion,UND,4,27,Wisconsin,North Dakota,1-0,Box Score Analysis,test_run_174,27,78
+1,General Soreness,Minor,D,Raymond Chronister,ME,1,25,Maine,RPI,2-1,Box Score Analysis,test_run_175,25,79
+2,Back Strain,Minor,F,Knut Eliassen,MINOT,10,32,Rochester,Minot State,1-1,Box Score Analysis,test_run_175,32,80
+3,Rib Injury,Moderate,C,Lance Collier,MSU,14,37,Michigan State,West Virginia,4-3,Box Score Analysis,test_run_175,37,81
+1,General Soreness,Minor,F,Earl Schenn,MINOT,1,6,Florida Gulf Coast,Minot State,2-0,Box Score Analysis,test_run_176,6,82
+1,Knee Sprain,Moderate,D,Frank Shimp,DART,8,30,Rochester,Dartmouth,3-0,Box Score Analysis,test_run_177,30,83
+1,Broken Wrist,Severe,G,Dominic Gertz,MTU,23,5,Michigan Tech,Wisconsin,1-1,Box Score Analysis,test_run_180,5,84
+2,Shoulder Separation,Moderate,C,Walter Pierce,LSSU,13,13,Fairbanks,Lake Superior State,1-2,Box Score Analysis,test_run_180,13,85
+1,Back Strain,Minor,F,Sofron Avdeev,MINN,9,23,Sacred Heart,Minnesota,3-2,Box Score Analysis,test_run_181,23,86
+1,Shoulder Separation,Moderate,F,Dylan Manlow,UML,17,3,Boston University,UMass-Lowell,1-2,Box Score Analysis,test_run_182,3,87
+1,Back Strain,Minor,D,Maxime Dupuis,MICH,8,2,Michigan State,Michigan,2-0,Box Score Analysis,test_run_183,2,88
+1,Rib Injury,Moderate,C,Savvatii Ozhiganov,HC,18,9,Minnesota-Duluth,Holy Cross,7-1,Box Score Analysis,test_run_185,9,89
+2,Concussion,Severe,D,Danny Fitzpatrick,MND,6,9,Minnesota-Duluth,Holy Cross,7-1,Box Score Analysis,test_run_185,9,90
+1,Rib Injury,Moderate,C,Parker Lowe,CLRK,17,20,Clarkson,Boston University,5-2,Box Score Analysis,test_run_186,20,91
+1,Cut/Laceration,Minor,D,Jason McDonagh,STL,1,37,St. Lawrence,Clarkson,2-1,Box Score Analysis,test_run_187,37,92

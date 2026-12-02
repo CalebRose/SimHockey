@@ -8,18 +8,33 @@ import (
 )
 
 func RunGames(games []structs.GameDTO) []GameState {
+	return runGames(games, false)
+}
+
+func RunGamesWithShotTelemetry(games []structs.GameDTO) []GameState {
+	return runGames(games, true)
+}
+
+func runGames(games []structs.GameDTO, collectShotTelemetry bool) []GameState {
 	results := []GameState{}
 	fmt.Println("Running Games...")
 	for _, g := range games {
 		fmt.Println("Starting Game... " + g.GameInfo.HomeTeam + " vs. " + g.GameInfo.AwayTeam)
-		res := RunTheGame(g)
+		res := runTheGame(g, collectShotTelemetry)
 		results = append(results, res)
 	}
 	return results
 }
 
 func RunTheGame(game structs.GameDTO) GameState {
+	return runTheGame(game, false)
+}
+
+func runTheGame(game structs.GameDTO, collectShotTelemetry bool) GameState {
 	gs := generateGameState(game)
+	if collectShotTelemetry {
+		gs.ShotTelemetry = &ShotTelemetryCollector{}
+	}
 	gs.HomeStrategy.ScrubInjuredPlayersFromLineups()
 	gs.AwayStrategy.ScrubInjuredPlayersFromLineups()
 	gs.HomeStrategy.InitializeStamina()
@@ -126,7 +141,7 @@ func generateGameState(game structs.GameDTO) GameState {
 			GameDay: game.GameInfo.GameDay,
 		},
 		Period:             0,
-		Momentum:           0,
+		Momentum:           initialMomentum,
 		FaceoffOnCenterIce: true,
 		PuckLocation:       NeutralZone,
 		TimeOnClock:        1200, // Number of seconds per period

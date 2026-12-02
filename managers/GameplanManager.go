@@ -102,6 +102,9 @@ func allocationsDiffer(a1, a2 structs.Allocations) bool {
 //
 // ----------------------------------------------------------------
 func chlLineupHasChanged(old *structs.CollegeLineup, updated *structs.CollegeLineup) bool {
+	if old.LineType == 3 && old.GoalieCounterPreference != updated.GoalieCounterPreference {
+		return true
+	}
 	// Compare "slots" (LineType tells you how many IDs to check)
 	switch old.LineType {
 	case 1:
@@ -134,6 +137,9 @@ func chlLineupHasChanged(old *structs.CollegeLineup, updated *structs.CollegeLin
 }
 
 func phlLineupHasChanged(old *structs.ProfessionalLineup, updated *structs.ProfessionalLineup) bool {
+	if old.LineType == 3 && old.GoalieCounterPreference != updated.GoalieCounterPreference {
+		return true
+	}
 	// Compare "slots" (LineType tells you how many IDs to check)
 	switch old.LineType {
 	case 1:
@@ -209,6 +215,9 @@ func SaveCHLLineup(dto structs.UpdateLineupsDTO) structs.UpdateLineupsDTO {
 			continue
 		}
 		rec.MapIDsAndAllocations(updatedLineup.LineupPlayerIDs, updatedLineup.Allocations)
+		if rec.LineType == 3 {
+			rec.GoalieCounterPreference = updatedLineup.GoalieCounterPreference
+		}
 		repository.SaveCollegeLineupRecord(rec, db)
 	}
 
@@ -279,6 +288,9 @@ func SavePHLLineup(dto structs.UpdateLineupsDTO) structs.UpdateLineupsDTO {
 			continue
 		}
 		rec.MapIDsAndAllocations(updatedLineup.LineupPlayerIDs, updatedLineup.Allocations)
+		if rec.LineType == 3 {
+			rec.GoalieCounterPreference = updatedLineup.GoalieCounterPreference
+		}
 
 		repository.SaveProfessionalLineupRecord(rec, db)
 	}

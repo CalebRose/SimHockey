@@ -45,11 +45,15 @@ type GameState struct {
 	AssistingPlayer       *GamePlayer
 	ContestedPlayers      []*GamePlayer // Players involved in puck battle
 	Momentum              float64
+	ConsecutivePasses     uint8
 	PossessingTeam        uint // Use the ID of the team
 	IsCollegeGame         bool
 	IsPlayoffGame         bool
 	Collector             structs.PbPCollector
+	ShotTelemetry         *ShotTelemetryCollector `json:"-"`
 	InjuryLog             []Injury
+	zeroPassShotStreaks   map[uint16]uint
+	pendingGoalieDecision *goalieSaveDecision
 }
 
 type PowerPlayState struct {
@@ -194,36 +198,54 @@ func (gs *GameState) SetFaceoffOnCenterIce(check bool) {
 	gs.FaceoffOnCenterIce = check
 }
 
-func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass bool) {
+func (gs *GameState) AddMomentum(bonus float64) {
+	gs.Momentum += bonus
+}
+
+func (gs *GameState) SetPuckBearer(player *GamePlayer, isLongerPass, isPass bool) {
+	gs.pendingGoalieDecision = nil
 	// Set puck state based on context
 	if player.ID == 0 {
 		gs.PuckState = PuckStateLoose
 		gs.ContestedPlayers = []*GamePlayer{}
+		gs.ResetMomentum()
+		gs.ConsecutivePasses = 0
+		gs.AssistingPlayer = &GamePlayer{}
 	} else {
 		gs.PuckState = PuckStateClear
 		gs.ContestedPlayers = []*GamePlayer{}
 	}
 
-	if gs.PuckCarrier != nil {
-		if gs.PuckCarrier.ID > 0 && gs.PuckCarrier.TeamID != player.TeamID {
+	if player.ID > 0 && gs.PuckCarrier != nil && gs.PuckCarrier.ID > 0 {
+		if gs.PuckCarrier.TeamID != player.TeamID {
 			gs.ResetMomentum()
+			gs.ConsecutivePasses = 0
 			gs.AssistingPlayer = &GamePlayer{}
-		} else {
+		} else if isPass && gs.PuckCarrier.ID != player.ID {
+			delete(gs.zeroPassShotStreaks, player.TeamID)
 			gs.Momentum += gs.GetMomentumBonus()
+			gameplan := gs.GetPlaybook(isHomeTeam(uint(player.TeamID), gs.HomeTeamID)).Gameplan
+			switch structs.OffensiveSystemType(gameplan.OffensiveSystem) {
+			case structs.OffensiveCycleGame, structs.OffensiveUmbrella, structs.OffensiveEastWestMotion:
+				gs.Momentum += 0.03 * float64(gameplan.OffensiveIntensity) / 5
+			}
 			if isLongerPass {
 				gs.Momentum += .05
 			}
 			gs.AssistingPlayer = gs.PuckCarrier
+			if gs.ConsecutivePasses < ^uint8(0) {
+				gs.ConsecutivePasses++
+			}
+		} else if gs.PuckCarrier.ID != player.ID {
+			gs.AssistingPlayer = &GamePlayer{}
 		}
-		gs.PuckCarrier = player
-		gs.PossessingTeam = uint(player.TeamID)
-	} else {
-		gs.PuckCarrier = &GamePlayer{}
 	}
+	gs.PuckCarrier = player
+	gs.PossessingTeam = uint(player.TeamID)
 }
 
 func (gs *GameState) GetMomentumBonus() float64 {
-	floor := 0.2
+	floor := 0.17
 	ceiling := gs.PuckCarrier.PassMod / 5
 	if floor > ceiling {
 		temp := floor
@@ -234,12 +256,16 @@ func (gs *GameState) GetMomentumBonus() float64 {
 	return util.GenerateFloatFromRange(floor, ceiling)
 }
 
+func (gs *GameState) GetConsecutivePassingBonus() uint8 {
+	return uint8(min(gs.ConsecutivePasses, 4))
+}
+
 func (gs *GameState) TriggerBreakaway() {
-	gs.Momentum += 0.75
+	gs.Momentum += 1.75
 }
 
 func (gs *GameState) ResetMomentum() {
-	gs.Momentum = -0.75
+	gs.Momentum = initialMomentum
 }
 
 func (gs *GameState) GetCenter(isHome bool) *GamePlayer {
@@ -305,7 +331,7 @@ func (gs *GameState) IncrementScore(isHome bool) {
 	gs.AwayStrategy.HandlePlusMinus(!isHome, gs.PuckCarrier.ID, gs.AssistingPlayer.ID)
 	gs.SetFaceoffOnCenterIce(true)
 	gs.SetNewZone(NeutralZone)
-	gs.SetPuckBearer(&GamePlayer{}, false)
+	gs.SetPuckBearer(&GamePlayer{}, false, false)
 	if gs.IsPowerPlay {
 		for _, pp := range gs.ActivePowerPlays {
 			if ((isHome && pp.PowerPlayTeamID == gs.HomeTeamID) ||
@@ -703,15 +729,16 @@ func (gp *GamePlaybook) EnableStartedGameStat() {
 
 type LineStrategy struct {
 	structs.Allocations
-	Players        []*GamePlayer
-	CenterID       uint
-	Forward1ID     uint
-	Forward2ID     uint
-	Defender1ID    uint
-	Defender2ID    uint
-	TotalStamina   int
-	CurrentStamina int
-	Threshold      int
+	GoalieCounterPreference uint8
+	Players                 []*GamePlayer
+	CenterID                uint
+	Forward1ID              uint
+	Forward2ID              uint
+	Defender1ID             uint
+	Defender2ID             uint
+	TotalStamina            int
+	CurrentStamina          int
+	Threshold               int
 }
 
 func (ls *LineStrategy) ReturnPlayerFromPowerPlay(playerID uint) {

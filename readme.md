@@ -106,3 +106,30 @@ Processed PHL trades produce an admin report with `reportType: "trade_transactio
 ## Getting Started
 
 > _Instructions for cloning, building, and running the API will be added soon._
+
+Run `go test ./engine -run '^TestMomentum' -count=1 -v` to inspect momentum gains and estimated shot-selection probabilities for fixed pass sequences. These diagnostics are per decision, not per game.
+
+Test games also export a `*_shot_telemetry.csv` file per game. Each row captures the pre-shot momentum and pass counts, player IDs, shot outcome, and applied shot bonus (blank if the scoring check was not reached). `play_number` is the 1-based row index in the play-by-play data, excluding its header, and is blank when no matching play was recorded. Shootout attempts are marked separately; a blank credited assister means no assist was credited for a goal. Pass counts reset after every shot attempt, including misses and blocks, and at faceoffs and turnovers. Momentum also resets, except that a successful counter adds momentum after the turnover. Breakaways can also add momentum.
+
+Completed passes in Cycle Game, Umbrella, and East-West Motion add extra momentum of `0.03 * offensive intensity / 5` in every zone. This stacks with the existing long/back-pass bonus; other systems are unchanged.
+
+Regular close and long shots use an accuracy threshold of 8. Their base scoring thresholds are 16 in college games and 16.5 in pro games, before overtime and streak adjustments. Shootout accuracy and scoring use their existing separate thresholds. These are calibration starting points; game-level miss, shots-on-goal, and save rates should be measured in new batches.
+
+`zero_pass_streak_before` and `zero_pass_streak_after` record the shooting team's consecutive zero-pass attempts before and after each shot. Each team's streak resets on its next completed pass and persists through turnovers, goals, faceoffs, and periods. For a zero-pass shot, each previous shot in that streak increases the block chance by 4 percentage points, capped at 16 percentage points and a total block chance of 100%. If the shot is not blocked and is accurate, its scoring threshold also increases by 0.5 after two to four prior zero-pass shots, 1.0 after five to seven, or 1.5 after eight or more; this makes saves more likely without changing accuracy or shot selection. Shootout attempts do not affect streaks and leave these columns blank.
+
+After a blocked shot, the defender has a counter-attack chance of 20% plus 2 percentage points per combined agility and passing modifier, adjusted by the defending system's turnover modifier minus the attacking system's modifier and clamped to 0–60%. A successful counter advances the defender one zone and adds 0.75 momentum after the turnover. Starting with a team's fifth consecutive zero-pass shot, a successful counter from the defending goal zone instead advances two zones to neutral; counters from the defending zone still advance one zone to neutral. A completed pass resets that team's streak and removes this extra advancement. Shot telemetry records the chance, result, and destination. The same system turnover adjustment changes stick-check event weight, with a minimum weight of 1.
+
+When a zero-pass shot misses and the defending team recovers it, including through a puck battle, the recovering player has half the blocked-shot counter chance, using the shooting team's pre-recovery system context. A successful counter advances one zone from the shot's current zone and adds 0.75 momentum; the blocked-shot streak's two-zone advancement does not apply. Misses following a pass, attacking recoveries, unresolved recoveries, and shootout attempts do not trigger this check. Counter telemetry identifies these checks with the `missed` outcome.
+
+Goalie lineups have a `GoalieCounterPreference` integer from 0 to 100. After a save, this is the percentage chance the active goalie tries a counter instead of covering; 0 always covers and 100 always tries. A counter succeeds with `clamp(20 + 2 * (goalie vision modifier + passing modifier), 0, 60)` percent. It sends a completed long pass to a teammate one zone ahead and adds 0.75 momentum in addition to the usual pass bonuses. If the check fails, the goalie attempts a normal pass, which may be intercepted. The default is 0, so existing and newly created lineups always cover until configured. Lineup update requests must include this field to preserve a nonzero preference; omitted values become 0. Starter and backup preferences are independent. Shot telemetry records the choice and counter outcome in the `goalie_*` columns when the goalie makes the decision.
+
+Before deploying this setting, migrate the college and professional lineup tables. For the default MySQL/GORM table names, run the following once through the normal database migration process. Existing rows default to 0; no migration runs automatically.
+
+```sql
+ALTER TABLE college_lineups ADD COLUMN goalie_counter_preference TINYINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE professional_lineups ADD COLUMN goalie_counter_preference TINYINT UNSIGNED NOT NULL DEFAULT 0;
+```
+
+If the earlier nullable version of these columns was already added, instead update NULL values to 0 and change each column to `TINYINT UNSIGNED NOT NULL DEFAULT 0`, preserving existing non-NULL preferences.
+
+In the offensive and attacking goal zones, system-adjusted regular-pass weight is at least 8 and base shot weight is capped at four times that pass weight. After this guard, each consecutive completed pass adds 10 to shot weight, up to four passes (a maximum bonus of 40); saved lineup allocations are unchanged.

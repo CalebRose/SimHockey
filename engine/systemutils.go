@@ -75,47 +75,33 @@ func GetZoneModifiersForEvent(modifiers structs.SystemModifiers, zone string, is
 	return structs.ZoneModifiers{} // No modifiers
 }
 
+func getPossessionZoneModifiers(gs *GameState) (structs.ZoneModifiers, structs.ZoneModifiers) {
+	isHomePossession := gs.PuckCarrier.TeamID == uint16(gs.HomeTeamID)
+	homeModifiers, awayModifiers := GetSystemModifiersForZone(gs, isHomePossession, gs.PuckLocation)
+	if isHomePossession {
+		return GetZoneModifiersForEvent(homeModifiers, gs.PuckLocation, true),
+			GetZoneModifiersForEvent(awayModifiers, gs.PuckLocation, false)
+	}
+	return GetZoneModifiersForEvent(awayModifiers, gs.PuckLocation, false),
+		GetZoneModifiersForEvent(homeModifiers, gs.PuckLocation, true)
+}
+
+func turnoverPressure(offense, defense structs.ZoneModifiers) int {
+	return int(defense.TurnoverChance) - int(offense.TurnoverChance)
+}
+
 // ApplySystemModifiersToEventWeights adjusts event weights based on systems
 func ApplySystemModifiersToEventWeights(gs *GameState, eventWeights *EventWeights) {
-	pc := gs.PuckCarrier
-	isHomePossession := pc.TeamID == uint16(gs.HomeTeamID)
-
-	homeModifiers, awayModifiers := GetSystemModifiersForZone(gs, isHomePossession, gs.PuckLocation)
-
-	// Apply modifiers to the possessing team
-	var modifiers structs.SystemModifiers
-	var zoneModifiers structs.ZoneModifiers
-	var defenderZoneModifiers structs.ZoneModifiers
-
-	if isHomePossession {
-		modifiers = homeModifiers
-		zoneModifiers = GetZoneModifiersForEvent(modifiers, gs.PuckLocation, true)
-		defenderZoneModifiers = GetZoneModifiersForEvent(awayModifiers, gs.PuckLocation, false)
-	} else {
-		modifiers = awayModifiers
-		zoneModifiers = GetZoneModifiersForEvent(modifiers, gs.PuckLocation, false)
-		defenderZoneModifiers = GetZoneModifiersForEvent(homeModifiers, gs.PuckLocation, true)
-	}
+	zoneModifiers, defenderZoneModifiers := getPossessionZoneModifiers(gs)
 
 	// Apply zone-specific bonuses to event weights
 	eventWeights.ShotWeight += int(zoneModifiers.ShotBonus)
 	eventWeights.PassWeight += int(zoneModifiers.PassBonus) + int(defenderZoneModifiers.PassBonus)
 	eventWeights.AgilityWeight += int(zoneModifiers.AgilityBonus) + int(defenderZoneModifiers.AgilityBonus)
 
-	// Apply defensive modifiers to defending team
-	var defenseModifiers structs.SystemModifiers
-	var defenseZoneModifiers structs.ZoneModifiers
-
-	if isHomePossession {
-		defenseModifiers = awayModifiers
-		defenseZoneModifiers = GetZoneModifiersForEvent(defenseModifiers, gs.PuckLocation, false)
-	} else {
-		defenseModifiers = homeModifiers
-		defenseZoneModifiers = GetZoneModifiersForEvent(defenseModifiers, gs.PuckLocation, true)
-	}
-
-	eventWeights.StickCheckWeight += int(defenseZoneModifiers.StickCheckBonus)
-	eventWeights.BodyCheckWeight += int(defenseZoneModifiers.BodyCheckBonus)
+	eventWeights.StickCheckWeight = max(1, eventWeights.StickCheckWeight+
+		int(defenderZoneModifiers.StickCheckBonus)+turnoverPressure(zoneModifiers, defenderZoneModifiers))
+	eventWeights.BodyCheckWeight += int(defenderZoneModifiers.BodyCheckBonus)
 }
 
 // GetSystemPlayerWeight calculates player selection weight based on system preferences
@@ -203,6 +189,18 @@ type EventWeights struct {
 	TotalWeight      int
 }
 
+func guardOffensiveShotPassWeights(weights *EventWeights) {
+	weights.PassWeight = max(weights.PassWeight, 8)
+	weights.ShotWeight = max(1, min(weights.ShotWeight, 4*weights.PassWeight))
+}
+
+func calculateOffensiveEventWeights(gs *GameState) EventWeights {
+	weights := CalculateEventWeights(gs)
+	ApplySystemModifiersToEventWeights(gs, &weights)
+	guardOffensiveShotPassWeights(&weights)
+	return weights
+}
+
 // normalizeDefenseWeights scales stick check and body check so their sum always equals 30,
 // preserving the user's ratio between the two while preventing negative or zero values from
 // distorting the overall event probability distribution.
@@ -242,7 +240,7 @@ func CalculateEventWeights(gs *GameState) EventWeights {
 	case HomeGoal, AwayGoal:
 		if (gs.PuckLocation == HomeGoal && !isHome) || (gs.PuckLocation == AwayGoal && isHome) {
 			// Offensive goal zone
-			weights.ShotWeight = int(attackStrategy.AGZShot) + int(pc.AGZShot) + int(gs.Momentum)
+			weights.ShotWeight = int(attackStrategy.AGZShot) + int(pc.AGZShot)
 			if weights.ShotWeight < 1 {
 				weights.ShotWeight = 1 // Ensure minimum weight for shot attempts in goal zone
 			}

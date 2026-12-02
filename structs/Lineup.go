@@ -70,9 +70,10 @@ type UpdateLineupsDTO struct {
 
 // Lineup -- Database records for handling each line's strategy for a team. Four records for forwards, three for defenders, two for goalies. Total, nine per team.
 type BaseLineup struct {
-	TeamID   uint
-	Line     uint8
-	LineType uint8 // 1== Forward, 2== Defender, 3== Goalie
+	TeamID                  uint
+	Line                    uint8
+	LineType                uint8 // 1== Forward, 2== Defender, 3== Goalie
+	GoalieCounterPreference uint8
 	LineupPlayerIDs
 	Allocations
 }

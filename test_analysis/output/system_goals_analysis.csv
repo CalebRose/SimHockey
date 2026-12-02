@@ -1,0 +1,21 @@
+Offensive_System,Position,Goals,Games_Used,Teams_Using_System,Goals_Per_Game,Goals_Per_Team_Per_Game
+Offensive 1-2-2 Forecheck,Total,712,23,23,30.96,1.35
+Offensive 1-2-2 Forecheck,F,210,23,23,9.13,0.4
+Offensive 1-2-2 Forecheck,C,90,23,23,3.91,0.17
+Offensive 1-2-2 Forecheck,D,204,23,23,8.87,0.39
+Offensive 1-2-2 Forecheck,G,208,23,23,9.04,0.39
+Offensive 2-1-2 Forecheck,Total,1519,44,44,34.52,0.78
+Offensive 2-1-2 Forecheck,C,201,44,44,4.57,0.1
+Offensive 2-1-2 Forecheck,D,428,44,44,9.73,0.22
+Offensive 2-1-2 Forecheck,G,461,44,44,10.48,0.24
+Offensive 2-1-2 Forecheck,F,429,44,44,9.75,0.22
+Cycle Game,Total,132,2,2,66.0,33.0
+Cycle Game,F,37,2,2,18.5,9.25
+Cycle Game,C,18,2,2,9.0,4.5
+Cycle Game,D,35,2,2,17.5,8.75
+Cycle Game,G,42,2,2,21.0,10.5
+Umbrella,Total,91,3,3,30.33,10.11
+Umbrella,D,22,3,3,7.33,2.44
+Umbrella,G,35,3,3,11.67,3.89
+Umbrella,F,29,3,3,9.67,3.22
+Umbrella,C,5,3,3,1.67,0.56

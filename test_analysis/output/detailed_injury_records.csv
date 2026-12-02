@@ -1,0 +1,8 @@
+injury_id,injury_type,severity,position,player_name,team,recovery_days,game_number,home_team,away_team,game_score,causing_event
+1,Ankle Sprain,Minor,F,Jermaine Hawryluk,BEMI,5,2,Notre Dame,Bemidji State,0-1,Box Score Analysis
+2,Broken Hand,Severe,D,Ville Niskanen,LIU,12,7,Bowling Green State,Long Island,5-2,Box Score Analysis
+3,Broken Wrist,Severe,D,Mikael Lampinen,STCL,26,15,New Hampshire,St. Cloud State,2-1,Box Score Analysis
+4,Concussion,Severe,D,Shaun Barrault,DU,14,18,Denver,Oregon,8-1,Box Score Analysis
+5,Hip Pointer,Minor,D,Rick Stamps,SHU,6,23,Sacred Heart,Anchorage,3-1,Box Score Analysis
+6,Hip Pointer,Minor,D,Jean Godin,SFU,7,27,Michigan Tech,Simon Fraser,3-1,Box Score Analysis
+7,Hip Pointer,Minor,F,Baptist Schlosser,MIAO,4,34,Miami (OH),Northeastern,4-1,Box Score Analysis

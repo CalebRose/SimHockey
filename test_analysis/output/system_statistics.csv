@@ -1,0 +1,22 @@
+System,System_Type,Wins,Losses,Win_Percentage,Goals,Shots
+Aggressive Forecheck,Offensive,0,0,0.0,0,0
+Balanced,Offensive,0,0,0.0,0,0
+Box,Offensive,0,0,0.0,0,0
+Collapsing,Offensive,0,0,0.0,0,0
+Crash the Net,Offensive,1,0,100.0,6,76
+Cycle Game,Offensive,2,0,100.0,4,87
+Left Wing Lock,Offensive,0,0,0.0,0,0
+Man to Man,Offensive,0,0,0.0,0,0
+Neutral Trap,Offensive,0,0,0.0,0,0
+Offensive 1-2-2 Forecheck,Offensive,10,13,43.48,44,1226
+Offensive 2-1-2 Forecheck,Offensive,21,23,47.73,93,2390
+Umbrella,Offensive,2,1,66.67,7,132
+Zone,Offensive,0,0,0.0,0,0
+Aggressive Forecheck,Defensive,12,7,63.16,0,0
+Balanced,Defensive,10,9,52.63,0,0
+Box,Defensive,1,1,50.0,0,0
+Collapsing,Defensive,0,1,0.0,0,0
+Left Wing Lock,Defensive,8,13,38.1,0,0
+Man to Man,Defensive,2,1,66.67,0,0
+Neutral Trap,Defensive,2,5,28.57,0,0
+Zone,Defensive,1,0,100.0,0,0
