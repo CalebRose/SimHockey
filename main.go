@@ -74,9 +74,9 @@ func handleRequests() http.Handler {
 	apiRouter.HandleFunc("/admin/generate/ts/models/", controllers.CreateTSModelsFile).Methods("GET")
 	apiRouter.HandleFunc("/admin/test/engine/", controllers.TestEngine).Methods("GET")
 	apiRouter.HandleFunc("/admin/timestamp/", controllers.GetCurrentTimestamp).Methods("GET")
-	apiRouter.HandleFunc("/admin/ai/generate/college/lineups/", controllers.RunAICollegeLineups).Methods("GET")
+	// apiRouter.HandleFunc("/admin/ai/generate/college/lineups/", controllers.RunAICollegeLineups).Methods("GET")
 	// apiRouter.HandleFunc("/admin/ai/generate/gameplans/", controllers.CreateGameplans).Methods("GET")
-	apiRouter.HandleFunc("/admin/ai/generate/optimal/systems/", controllers.RunAISelectOptimalSystems).Methods("GET")
+	// apiRouter.HandleFunc("/admin/ai/generate/optimal/systems/", controllers.RunAISelectOptimalSystems).Methods("GET")
 	// apiRouter.HandleFunc("/admin/ai/generate/pro/lineups/", controllers.RunAIProLineups).Methods("GET")
 	// apiRouter.HandleFunc("/admin/show/results/", controllers.ShowGameResults).Methods("GET")
 	// apiRouter.HandleFunc("/admin/sync/week/", controllers.SyncToNextWeek).Methods("GET")
@@ -95,7 +95,7 @@ func handleRequests() http.Handler {
 	// apiRouter.HandleFunc("/admin/generate/phl/draft/warrooms/", controllers.GeneratePHLDraftWarRooms).Methods("GET")
 	// apiRouter.HandleFunc("/admin/season/migration/", controllers.SeasonMigration).Methods("GET")
 
-	// apiRouter.HandleFunc("/admin/generate/pre/schedule/", controllers.GeneratePreseasonGames).Methods("GET")
+	apiRouter.HandleFunc("/admin/generate/pre/schedule/", controllers.GeneratePreseasonGames).Methods("GET")
 	// apiRouter.HandleFunc("/admin/generate/canada/schedule/", controllers.GenerateCanadaGames).Methods("GET")
 	// apiRouter.HandleFunc("/admin/generate/test/pro/rosters/", controllers.GenerateProTestData).Methods("GET")
 	// apiRouter.HandleFunc("/admin/generate/capsheets/", controllers.GenerateCapsheets).Methods("GET")
@@ -181,6 +181,7 @@ func handleRequests() http.Handler {
 	// Imports
 	// apiRouter.HandleFunc("/admin/import/pro/rosters/", controllers.ImportProRosters).Methods("GET")
 	// apiRouter.HandleFunc("/admin/import/chl/team/profiles/", controllers.ImportTeamProfileRecords).Methods("GET")
+	apiRouter.HandleFunc("/admin/import/ooc/schedule/", controllers.GenerateRemainingOOCSchedule).Methods("GET")
 
 	// Migrations
 	// apiRouter.HandleFunc("/migrate/faces", controllers.MigrateFaceData).Methods("GET")

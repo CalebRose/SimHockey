@@ -151,6 +151,14 @@ func FindCollegeGamesWithError(clauses GamesClauses) ([]structs.CollegeGame, err
 }
 
 func FindProfessionalGames(clauses GamesClauses) []structs.ProfessionalGame {
+	games, err := FindProfessionalGamesWithError(clauses)
+	if err != nil {
+		return []structs.ProfessionalGame{}
+	}
+	return games
+}
+
+func FindProfessionalGamesWithError(clauses GamesClauses) ([]structs.ProfessionalGame, error) {
 	db := dbprovider.GetInstance().GetDB()
 
 	var games []structs.ProfessionalGame
@@ -178,9 +186,9 @@ func FindProfessionalGames(clauses GamesClauses) []structs.ProfessionalGame {
 	}
 
 	if err := query.Order("week_id asc").Find(&games).Error; err != nil {
-		return []structs.ProfessionalGame{}
+		return nil, err
 	}
-	return games
+	return games, nil
 }
 
 func FindCollegeGameRecord(id string) structs.CollegeGame {

@@ -89,3 +89,15 @@ func SaveInvitationalRequest(request structs.HockeyInvitationalRequest, db *gorm
 func DeleteInvitationalRequest(request structs.HockeyInvitationalRequest, db *gorm.DB) {
 	db.Delete(&request)
 }
+
+func CreateInvitationalRecordsBatch(db *gorm.DB, requests []structs.HockeyInvitationalRequest, batchSize int) error {
+	total := len(requests)
+	for i := 0; i < total; i += batchSize {
+		end := min(i+batchSize, total)
+
+		if err := db.CreateInBatches(requests[i:end], batchSize).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}

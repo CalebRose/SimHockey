@@ -113,3 +113,8 @@ func GeneratePermanentInvitationals(w http.ResponseWriter, r *http.Request) {
 	managers.GeneratePermanentInvitationals(ts)
 	json.NewEncoder(w).Encode(true)
 }
+
+func GenerateRemainingOOCSchedule(w http.ResponseWriter, r *http.Request) {
+	managers.GenerateOOCSchedule()
+	json.NewEncoder(w).Encode(true)
+}

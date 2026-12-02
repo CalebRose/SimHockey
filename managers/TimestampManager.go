@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/CalebRose/SimHockey/dbprovider"
@@ -56,7 +57,12 @@ func MoveUpWeek() structs.Timestamp {
 
 	if ts.Phase == 11 {
 		// Generate Remaining OOC Games
-		GenerateOOCSchedule()
+		if err := GenerateOOCSchedule(); err != nil {
+			fmt.Printf("Failed to generate OOC schedule: %v\n", err)
+			ts.Phase--
+			repository.SaveTimestamp(ts, db)
+			return ts
+		}
 		// Generate Preseason Games
 		GeneratePreseasonGames()
 	}
@@ -109,7 +115,7 @@ func MoveUpWeek() structs.Timestamp {
 
 	GenerateCHLTeamLetterGrades()
 	GeneratePHLTeamLetterGrades()
-
+	ts.CheckPreseasonStatus()
 	// Save Timestamp
 	repository.SaveTimestamp(ts, db)
 

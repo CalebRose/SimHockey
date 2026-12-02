@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"errors"
 	"fmt"
 	"math/rand"
 	"strconv"
@@ -12,6 +13,133 @@ import (
 	"github.com/CalebRose/SimHockey/structs"
 	"gorm.io/gorm"
 )
+
+var errInvalidOOCScheduleData = errors.New("invalid OOC scheduling data")
+
+const (
+	firstOOCWeek uint = 1
+	lastOOCWeek  uint = 17
+)
+
+type teamPair struct {
+	first  uint
+	second uint
+}
+
+type matchupRecord struct {
+	games          int
+	firstTeamHome  int
+	secondTeamHome int
+}
+
+func makeTeamPair(teamID, opponentID uint) teamPair {
+	if teamID < opponentID {
+		return teamPair{first: teamID, second: opponentID}
+	}
+	return teamPair{first: opponentID, second: teamID}
+}
+
+func maxMatchups(team, opponent structs.CollegeTeam) int {
+	if team.ConferenceID == 7 && opponent.ConferenceID == 7 {
+		return 8
+	}
+	return 2
+}
+
+func canScheduleMatchup(team, opponent structs.CollegeTeam, history map[teamPair]matchupRecord, reserved map[teamPair]int, allowRematches bool) bool {
+	if team.ConferenceID == opponent.ConferenceID && team.ConferenceID != 7 {
+		return false
+	}
+	pair := makeTeamPair(team.ID, opponent.ID)
+	played := history[pair].games + reserved[pair]
+	if played >= maxMatchups(team, opponent) {
+		return false
+	}
+	return allowRematches || played == 0
+}
+
+func reserveInvitationalMatchups(teams []structs.CollegeTeam, reserved map[teamPair]int) {
+	for i := 0; i < len(teams); i++ {
+		for j := i + 1; j < len(teams); j++ {
+			reserved[makeTeamPair(teams[i].ID, teams[j].ID)]++
+		}
+	}
+}
+
+func recordMatchup(homeTeamID, awayTeamID uint, history map[teamPair]matchupRecord) {
+	pair := makeTeamPair(homeTeamID, awayTeamID)
+	record := history[pair]
+	record.games++
+	if homeTeamID == pair.first {
+		record.firstTeamHome++
+	} else {
+		record.secondTeamHome++
+	}
+	history[pair] = record
+}
+
+func balanceMatchupHomeAway(game *structs.CollegeGame, history map[teamPair]matchupRecord) {
+	pair := makeTeamPair(game.HomeTeamID, game.AwayTeamID)
+	record := history[pair]
+	if record.firstTeamHome == record.secondTeamHome {
+		return
+	}
+
+	desiredHomeID := pair.first
+	if record.firstTeamHome > record.secondTeamHome {
+		desiredHomeID = pair.second
+	}
+	if game.HomeTeamID == desiredHomeID {
+		return
+	}
+
+	game.HomeTeamID, game.AwayTeamID = game.AwayTeamID, game.HomeTeamID
+	game.HomeTeam, game.AwayTeam = game.AwayTeam, game.HomeTeam
+	game.HomeTeamCoach, game.AwayTeamCoach = game.AwayTeamCoach, game.HomeTeamCoach
+}
+
+func chooseHomeAway(team, opponent structs.CollegeTeam, isUserTeam map[uint]bool, homeGamesByTeam, awayGamesByTeam map[uint]int, history map[teamPair]matchupRecord) (structs.CollegeTeam, structs.CollegeTeam) {
+	pair := makeTeamPair(team.ID, opponent.ID)
+	record := history[pair]
+	if record.firstTeamHome < record.secondTeamHome {
+		if team.ID == pair.first {
+			return team, opponent
+		}
+		return opponent, team
+	}
+	if record.secondTeamHome < record.firstTeamHome {
+		if team.ID == pair.second {
+			return team, opponent
+		}
+		return opponent, team
+	}
+
+	if isUserTeam[team.ID] && !isUserTeam[opponent.ID] {
+		if homeGamesByTeam[team.ID] <= awayGamesByTeam[team.ID] {
+			return team, opponent
+		}
+		return opponent, team
+	}
+	if !isUserTeam[team.ID] && isUserTeam[opponent.ID] {
+		if homeGamesByTeam[opponent.ID] <= awayGamesByTeam[opponent.ID] {
+			return opponent, team
+		}
+		return team, opponent
+	}
+
+	teamHomeDeficit := homeGamesByTeam[team.ID] - awayGamesByTeam[team.ID]
+	opponentHomeDeficit := homeGamesByTeam[opponent.ID] - awayGamesByTeam[opponent.ID]
+	if teamHomeDeficit < opponentHomeDeficit {
+		return team, opponent
+	}
+	if teamHomeDeficit > opponentHomeDeficit {
+		return opponent, team
+	}
+	if rand.Intn(2) == 0 {
+		return team, opponent
+	}
+	return opponent, team
+}
 
 func GeneratePermanentInvitationals(ts structs.Timestamp) {
 	db := dbprovider.GetInstance().GetDB()
@@ -54,6 +182,11 @@ func GeneratePermanentInvitationals(ts structs.Timestamp) {
 
 	for _, invitational := range hockeyInvitationals {
 		if invitational.ID != 1 && invitational.ID != 3 {
+			continue
+		}
+		if !isOOCScheduleWeek(int(invitational.Week)) {
+			fmt.Printf("Skipping %s Invitational: week %d is outside the regular season range %d-%d.\n",
+				invitational.Name, invitational.Week, firstOOCWeek, lastOOCWeek)
 			continue
 		}
 		participatingArena := arenaMap[uint(invitational.ArenaID)]
@@ -114,36 +247,47 @@ func GeneratePermanentInvitationals(ts structs.Timestamp) {
 	repository.CreateCHLGamesRecordsBatch(db, collegeGamesBatch, 20)
 }
 
-func GenerateOOCSchedule() {
+func GenerateOOCSchedule() error {
 	db := dbprovider.GetInstance().GetDB()
 	ts := GetTimestamp()
 	seasonID := strconv.Itoa(int(ts.SeasonID))
-	collegeTeams := GetAllCollegeTeams()
+	collegeTeams := repository.FindAllCollegeTeams(repository.TeamClauses{LeagueID: "1"})
 
 	maxAttempts := 5000
 	var matchesToUpload []structs.CollegeGame
-	var err error
+	var invitationalReqs []structs.HockeyInvitationalRequest
+	var generationErr error
 
 	// Try multiple times to generate a complete schedule
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		matchesToUpload, err = attemptGenerateOOCSchedule(ts, seasonID, collegeTeams)
-		if err == nil {
+		matchesToUpload, invitationalReqs, generationErr = attemptGenerateOOCSchedule(ts, seasonID, collegeTeams)
+		if generationErr == nil {
 			fmt.Printf("Successfully generated OOC schedule on attempt %d with %d matches.\n", attempt, len(matchesToUpload))
 			break
 		}
+		if errors.Is(generationErr, errInvalidOOCScheduleData) {
+			return generationErr
+		}
 		if attempt < maxAttempts {
-			fmt.Printf("Attempt %d failed: %v. Retrying...\n", attempt, err)
+			fmt.Printf("Attempt %d failed: %v. Retrying...\n", attempt, generationErr)
 		} else {
-			fmt.Printf("Failed to generate complete schedule after %d attempts. Last error: %v\n", maxAttempts, err)
-			fmt.Printf("Uploading partial schedule with %d matches.\n", len(matchesToUpload))
+			return fmt.Errorf("failed to generate complete OOC schedule after %d attempts: %w", maxAttempts, generationErr)
 		}
 	}
 
-	repository.CreateCHLGamesRecordsBatch(db, matchesToUpload, 200)
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := repository.CreateCHLGamesRecordsBatch(tx, matchesToUpload, 200); err != nil {
+			return fmt.Errorf("saving generated OOC games: %w", err)
+		}
+		if err := repository.CreateInvitationalRecordsBatch(tx, invitationalReqs, 20); err != nil {
+			return fmt.Errorf("saving generated invitational requests: %w", err)
+		}
+		return nil
+	})
 }
 
-func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTeams []structs.CollegeTeam) ([]structs.CollegeGame, error) {
-	maxNumberOfGamesPerTeam := 30
+func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTeams []structs.CollegeTeam) ([]structs.CollegeGame, []structs.HockeyInvitationalRequest, error) {
+	maxNumberOfGamesPerTeam := 34
 	oocWeeks := []uint{17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1} // Schedule backwards: fill constrained weeks (7-15) first
 	timeSlots := []string{"A", "B"}
 	sID := ts.SeasonID
@@ -154,38 +298,37 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 	timeSlotMap := make(map[uint]map[uint]map[string]bool)
 	homeGamesByTeam := make(map[uint]int)
 	awayGamesByTeam := make(map[uint]int)
-	opponentsFacedMap := make(map[uint]map[uint]bool) // teamID -> opponentTeamID -> bool
+	matchupHistory := make(map[teamPair]matchupRecord)
+	reservedMatchups := make(map[teamPair]int)
 	// Count the number of games per week and time slot to ensure we are filling them correctly
 	weekTimeSlotCounts := make(map[uint]map[string]int)
 	numberOfGamesExpectedPerSlot := len(collegeTeams) / 2 // Each game has 2 teams
 	gamesScheduledPerTeam := make(map[uint]int)
 	// Process existing matches to update counters
-	allActiveMatches := repository.FindCollegeGames(repository.GamesClauses{SeasonID: seasonID})
+	allActiveGames := repository.FindCollegeGames(repository.GamesClauses{SeasonID: seasonID})
 	arenas := repository.FindAllArenas(repository.ArenaQuery{})
 	arenaMap := MakeArenaMap(arenas)
 	gamesToUpload := []structs.CollegeGame{}
 	mk := func(id uint, invId uint8, title string, week int, isNeutralSite bool, arena structs.Arena) structs.CollegeGame {
 		return structs.CollegeGame{
-			Model:          gorm.Model{ID: id},
+			ID:             id,
 			IsInvitational: true,
 			InvitationalID: invId,
 			LosingGameID:   0,
 			LosingGameHOA:  "",
-			BaseGame: structs.BaseGame{
-				GameTitle:     title,
-				SeasonID:      sID,
-				WeekID:        util.GetWeekID(sID, uint(week)),
-				Week:          week,
-				IsNeutralSite: isNeutralSite,
-				LeagueID:      1,
-				ArenaID:       arena.ID,
-				Arena:         arena.Name,
-				City:          arena.City,
-				State:         arena.State,
-				Country:       arena.Country,
-				NextGameID:    0,
-				NextGameHOA:   "",
-			},
+			GameTitle:      title,
+			SeasonID:       sID,
+			WeekID:         util.GetWeekID(sID, uint(week)),
+			Week:           week,
+			IsNeutralSite:  isNeutralSite,
+			LeagueID:       1,
+			ArenaID:        arena.ID,
+			Arena:          arena.Name,
+			City:           arena.City,
+			State:          arena.State,
+			Country:        arena.Country,
+			NextGameID:     0,
+			NextGameHOA:    "",
 		}
 	}
 
@@ -196,7 +339,6 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		timeSlotMap[team.ID] = make(map[uint]map[string]bool)
 		homeGamesByTeam[team.ID] = 0
 		awayGamesByTeam[team.ID] = 0
-		opponentsFacedMap[team.ID] = make(map[uint]bool)
 		// Assume teams with a coach are user teams
 		isUserTeam[team.ID] = team.IsUserCoached
 	}
@@ -204,7 +346,10 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 	// Check all active games to ensure no team is scheduled twice in the same timeslot
 	// teamSlotSeen: teamID -> "week:timeSlot" -> matchID
 	teamSlotSeen := make(map[uint]map[string]uint)
-	for _, match := range allActiveMatches {
+	for _, match := range allActiveGames {
+		if match.IsPreseason || !isOOCScheduleWeek(match.Week) {
+			continue
+		}
 		if match.AwayTeamID == 0 && match.HomeTeamID == 0 {
 			continue
 		}
@@ -226,62 +371,219 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		}
 	}
 
-	for _, match := range allActiveMatches {
-		if match.AwayTeamID == 0 && match.HomeTeamID == 0 {
+	for _, game := range allActiveGames {
+		if game.IsPreseason || !isOOCScheduleWeek(game.Week) || (game.AwayTeamID == 0 && game.HomeTeamID == 0) {
 			continue
 		}
 		// Initialize nested maps if needed, guarding against team IDs not present in collegeTeams
-		if timeSlotMap[match.HomeTeamID] == nil {
-			timeSlotMap[match.HomeTeamID] = make(map[uint]map[string]bool)
+		if timeSlotMap[game.HomeTeamID] == nil {
+			timeSlotMap[game.HomeTeamID] = make(map[uint]map[string]bool)
 		}
-		if timeSlotMap[match.HomeTeamID][uint(match.Week)] == nil {
-			timeSlotMap[match.HomeTeamID][uint(match.Week)] = make(map[string]bool)
+		if timeSlotMap[game.HomeTeamID][uint(game.Week)] == nil {
+			timeSlotMap[game.HomeTeamID][uint(game.Week)] = make(map[string]bool)
 		}
-		if timeSlotMap[match.AwayTeamID] == nil {
-			timeSlotMap[match.AwayTeamID] = make(map[uint]map[string]bool)
+		if timeSlotMap[game.AwayTeamID] == nil {
+			timeSlotMap[game.AwayTeamID] = make(map[uint]map[string]bool)
 		}
-		if timeSlotMap[match.AwayTeamID][uint(match.Week)] == nil {
-			timeSlotMap[match.AwayTeamID][uint(match.Week)] = make(map[string]bool)
+		if timeSlotMap[game.AwayTeamID][uint(game.Week)] == nil {
+			timeSlotMap[game.AwayTeamID][uint(game.Week)] = make(map[string]bool)
 		}
 
-		gamesScheduledPerTeam[match.HomeTeamID]++
-		gamesScheduledPerTeam[match.AwayTeamID]++
+		if countsTowardGameLimit(game.GameDay) {
+			gamesScheduledPerTeam[game.HomeTeamID]++
+			gamesScheduledPerTeam[game.AwayTeamID]++
+		}
 
 		// Mark time slots as occupied
-		timeSlotMap[match.HomeTeamID][uint(match.Week)][match.GameDay] = true
-		timeSlotMap[match.AwayTeamID][uint(match.Week)][match.GameDay] = true
-		if opponentsFacedMap[match.HomeTeamID] == nil {
-			opponentsFacedMap[match.HomeTeamID] = make(map[uint]bool)
-		}
-		if opponentsFacedMap[match.AwayTeamID] == nil {
-			opponentsFacedMap[match.AwayTeamID] = make(map[uint]bool)
-		}
-		opponentsFacedMap[match.HomeTeamID][match.AwayTeamID] = true
-		opponentsFacedMap[match.AwayTeamID][match.HomeTeamID] = true
+		timeSlotMap[game.HomeTeamID][uint(game.Week)][game.GameDay] = true
+		timeSlotMap[game.AwayTeamID][uint(game.Week)][game.GameDay] = true
+		recordMatchup(game.HomeTeamID, game.AwayTeamID, matchupHistory)
 
 		// Update remaining games and home/away counts
-		remainingGamesLeftByTeam[match.HomeTeamID]--
-		remainingGamesLeftByTeam[match.AwayTeamID]--
-		homeGamesByTeam[match.HomeTeamID]++
-		awayGamesByTeam[match.AwayTeamID]++
+		if countsTowardGameLimit(game.GameDay) {
+			remainingGamesLeftByTeam[game.HomeTeamID]--
+			remainingGamesLeftByTeam[game.AwayTeamID]--
+		}
+		homeGamesByTeam[game.HomeTeamID]++
+		awayGamesByTeam[game.AwayTeamID]++
 	}
 
 	/* Handle Invitational Requests */
 	invitationalRequests := repository.FindInvitationalRequestRecords(repository.SchedulerQuery{SeasonID: seasonID})
 	hockeyInvitationals := repository.FindInvitationalRecords(repository.SchedulerQuery{})
+	invitationalByID := make(map[uint]structs.HockeyInvitational, len(hockeyInvitationals))
+	for _, invitational := range hockeyInvitationals {
+		invitationalByID[invitational.ID] = invitational
+	}
 	invitationalMap := make(map[uint][]structs.HockeyInvitationalRequest)
 	for _, request := range invitationalRequests {
+		if !request.IsApproved {
+			continue
+		}
+		invitational, exists := invitationalByID[request.InvitationalID]
+		if !exists {
+			return nil, nil, fmt.Errorf("%w: approved request %d references unknown invitational %d",
+				errInvalidOOCScheduleData, request.ID, request.InvitationalID)
+		}
+		if invitational.ID == 1 || invitational.ID == 3 {
+			continue
+		}
+		team, exists := collegeTeamMap[request.TeamID]
+		if !exists {
+			return nil, nil, fmt.Errorf("%w: approved request %d references unknown team %d",
+				errInvalidOOCScheduleData, request.ID, request.TeamID)
+		}
+		if request.ConferenceID != uint(team.ConferenceID) {
+			return nil, nil, fmt.Errorf("%w: approved request %d has conference %d, but team %d belongs to conference %d",
+				errInvalidOOCScheduleData,
+				request.ID, request.ConferenceID, team.ID, team.ConferenceID)
+		}
+		for _, existing := range invitationalMap[request.InvitationalID] {
+			if existing.TeamID == request.TeamID {
+				return nil, nil, fmt.Errorf("%w: duplicate approved request for team %d in invitational %d",
+					errInvalidOOCScheduleData, request.TeamID, request.InvitationalID)
+			}
+			if team.ConferenceID != 7 && existing.ConferenceID == request.ConferenceID {
+				return nil, nil, fmt.Errorf("%w: approved requests for invitational %d contain multiple teams from conference %d",
+					errInvalidOOCScheduleData, request.InvitationalID, request.ConferenceID)
+			}
+		}
 		invitationalMap[request.InvitationalID] = append(invitationalMap[request.InvitationalID], request)
 	}
+	invitationalsToUpload := []structs.HockeyInvitationalRequest{}
 
+	// Fill supported invitationals only with teams that can play every required slot.
+	for _, invitational := range hockeyInvitationals {
+		if invitational.ID == 1 || invitational.ID == 3 {
+			continue
+		}
+		if invitational.TotalTeams != 4 {
+			fmt.Printf("Skipping %s Invitational: the OOC scheduler supports exactly four teams, got %d.\n",
+				invitational.Name, invitational.TotalTeams)
+			continue
+		}
+		if !isOOCScheduleWeek(int(invitational.Week)) {
+			return nil, nil, fmt.Errorf("%w: invitational %d has week %d outside the regular season range %d-%d",
+				errInvalidOOCScheduleData, invitational.ID, invitational.Week, firstOOCWeek, lastOOCWeek)
+		}
+		if hasScheduledInvitational(allActiveGames, invitational.ID, sID) {
+			continue
+		}
+		requests := invitationalMap[invitational.ID]
+		if len(requests) > int(invitational.TotalTeams) {
+			return nil, nil, fmt.Errorf("%w: invitational %d has %d accepted teams but capacity is %d",
+				errInvalidOOCScheduleData, invitational.ID, len(requests), invitational.TotalTeams)
+		}
+
+		currentTeams := make(map[uint]bool)
+		currentParticipatingConferences := make(map[uint]bool)
+		participatingTeams := make([]structs.CollegeTeam, 0, invitational.TotalTeams)
+		invalidAcceptedMatchup := false
+		for _, request := range requests {
+			team := collegeTeamMap[request.TeamID]
+			currentTeams[request.TeamID] = true
+			for _, existingTeam := range participatingTeams {
+				if !canScheduleMatchup(team, existingTeam, matchupHistory, reservedMatchups, true) {
+					invalidAcceptedMatchup = true
+					break
+				}
+			}
+			participatingTeams = append(participatingTeams, team)
+			if request.ConferenceID != 7 {
+				currentParticipatingConferences[request.ConferenceID] = true
+			}
+		}
+		if invalidAcceptedMatchup {
+			fmt.Printf("Skipping %s Invitational: accepted teams cannot be matched within the season matchup limits.\n",
+				invitational.Name)
+			continue
+		}
+
+		shuffledTeams := ShuffleTeams(collegeTeams)
+		additionalRequests := []structs.HockeyInvitationalRequest{}
+
+		for _, team := range shuffledTeams {
+			if len(requests)+len(additionalRequests) == int(invitational.TotalTeams) {
+				break
+			}
+			if team.IsUserCoached || currentTeams[team.ID] || remainingGamesLeftByTeam[team.ID] < 2 {
+				continue
+			}
+			if team.ConferenceID != 7 && currentParticipatingConferences[uint(team.ConferenceID)] {
+				continue
+			}
+			if !isTeamAvailableForInvitational(timeSlotMap, team.ID, uint(invitational.Week)) {
+				continue
+			}
+			canJoin := true
+			for _, existingTeam := range participatingTeams {
+				if !canScheduleMatchup(team, existingTeam, matchupHistory, reservedMatchups, true) {
+					canJoin = false
+					break
+				}
+			}
+			if !canJoin {
+				continue
+			}
+			currentTeams[team.ID] = true
+			participatingTeams = append(participatingTeams, team)
+			if team.ConferenceID != 7 {
+				currentParticipatingConferences[uint(team.ConferenceID)] = true
+			}
+			additionalRequests = append(additionalRequests, structs.HockeyInvitationalRequest{
+				InvitationalID: invitational.ID,
+				TeamID:         team.ID,
+				ConferenceID:   uint(team.ConferenceID),
+				IsAccepted:     true,
+				IsApproved:     true,
+				SeasonID:       sID,
+			})
+		}
+		if len(requests)+len(additionalRequests) != int(invitational.TotalTeams) {
+			fmt.Printf("Skipping %s Invitational: only %d of %d eligible teams are available.\n",
+				invitational.Name, len(requests)+len(additionalRequests), invitational.TotalTeams)
+			continue
+		}
+		invalidAcceptedTeam := false
+		for _, request := range requests {
+			if remainingGamesLeftByTeam[request.TeamID] < 2 ||
+				!isTeamAvailableForInvitational(timeSlotMap, request.TeamID, uint(invitational.Week)) {
+				invalidAcceptedTeam = true
+				break
+			}
+		}
+		if invalidAcceptedTeam || len(requests)+len(additionalRequests) != int(invitational.TotalTeams) {
+			fmt.Printf("Skipping %s Invitational: an accepted team is unavailable in week %d or is at its game limit.\n",
+				invitational.Name, invitational.Week)
+			continue
+		}
+		for _, request := range append(append([]structs.HockeyInvitationalRequest{}, requests...), additionalRequests...) {
+			if timeSlotMap[request.TeamID][uint(invitational.Week)] == nil {
+				timeSlotMap[request.TeamID][uint(invitational.Week)] = make(map[string]bool)
+			}
+			timeSlotMap[request.TeamID][uint(invitational.Week)]["A"] = true
+			timeSlotMap[request.TeamID][uint(invitational.Week)]["B"] = true
+			timeSlotMap[request.TeamID][uint(invitational.Week)]["C"] = true
+			remainingGamesLeftByTeam[request.TeamID] -= 2
+		}
+		reserveInvitationalMatchups(participatingTeams, reservedMatchups)
+		invitationalMap[invitational.ID] = append(requests, additionalRequests...)
+		invitationalsToUpload = append(invitationalsToUpload, additionalRequests...)
+	}
+
+	// Populate Games for each invitational now that there are enough participating teams
+	// Iterate over each invitational to make sure there are enough teams participating
 	for _, invitational := range hockeyInvitationals {
 		// Bean Pot & Lake Placid Invitationals are handled separately in the offseason, just skip over
 		if invitational.ID == 1 || invitational.ID == 3 {
 			continue
 		}
+		if invitational.TotalTeams != 4 || hasScheduledInvitational(allActiveGames, invitational.ID, sID) {
+			continue
+		}
 		requests := invitationalMap[invitational.ID]
 		// No Need to Add More Teams to Invitationals
-		if len(requests) == int(invitational.TotalTeams) {
+		if len(requests) != int(invitational.TotalTeams) {
 			continue
 		}
 
@@ -290,11 +592,15 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 			participatingTeams = append(participatingTeams, collegeTeamMap[request.TeamID])
 		}
 
-		ShuffleTeams(participatingTeams)
-		participatingArena := arenaMap[uint(invitational.ArenaID)]
+		participatingTeams = ShuffleTeams(participatingTeams)
+		participatingArena, exists := arenaMap[uint(invitational.ArenaID)]
+		if !exists {
+			return nil, nil, fmt.Errorf("%w: invitational %d references unknown arena %d",
+				errInvalidOOCScheduleData, invitational.ID, invitational.ArenaID)
+		}
 
 		// Game 1
-		game1 := mk(baseID, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 1", ts.Season, invitational.Name), int(invitational.Week), false, participatingArena)
+		game1 := mk(baseID, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 1", ts.Season, invitational.Name), int(invitational.Week), true, participatingArena)
 		game1.HomeTeam = participatingTeams[0].Abbreviation
 		game1.HomeTeamID = participatingTeams[0].ID
 		game1.HomeTeamCoach = participatingTeams[0].Coach
@@ -302,6 +608,23 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		game1.AwayTeamID = participatingTeams[1].ID
 		game1.AwayTeamCoach = participatingTeams[1].Coach
 		game1.GameDay = "A"
+		balanceMatchupHomeAway(&game1, matchupHistory)
+
+		if timeSlotMap[game1.HomeTeamID][uint(game1.Week)] == nil {
+			timeSlotMap[game1.HomeTeamID][uint(game1.Week)] = make(map[string]bool)
+		}
+		if timeSlotMap[game1.AwayTeamID][uint(game1.Week)] == nil {
+			timeSlotMap[game1.AwayTeamID][uint(game1.Week)] = make(map[string]bool)
+		}
+
+		timeSlotMap[game1.HomeTeamID][uint(game1.Week)][game1.GameDay] = true
+		timeSlotMap[game1.AwayTeamID][uint(game1.Week)][game1.GameDay] = true
+
+		homeGamesByTeam[game1.HomeTeamID]++
+		awayGamesByTeam[game1.AwayTeamID]++
+
+		recordMatchup(game1.HomeTeamID, game1.AwayTeamID, matchupHistory)
+
 		// Game 2
 		game2 := mk(baseID+1, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 2", ts.Season, invitational.Name), int(invitational.Week), true, participatingArena)
 		game2.HomeTeam = participatingTeams[2].Abbreviation
@@ -311,6 +634,22 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		game2.AwayTeamID = participatingTeams[3].ID
 		game2.AwayTeamCoach = participatingTeams[3].Coach
 		game2.GameDay = "A"
+		balanceMatchupHomeAway(&game2, matchupHistory)
+
+		if timeSlotMap[game2.HomeTeamID][uint(game2.Week)] == nil {
+			timeSlotMap[game2.HomeTeamID][uint(game2.Week)] = make(map[string]bool)
+		}
+		if timeSlotMap[game2.AwayTeamID][uint(game2.Week)] == nil {
+			timeSlotMap[game2.AwayTeamID][uint(game2.Week)] = make(map[string]bool)
+		}
+
+		timeSlotMap[game2.HomeTeamID][uint(game2.Week)][game2.GameDay] = true
+		timeSlotMap[game2.AwayTeamID][uint(game2.Week)][game2.GameDay] = true
+
+		homeGamesByTeam[game2.HomeTeamID]++
+		awayGamesByTeam[game2.AwayTeamID]++
+
+		recordMatchup(game2.HomeTeamID, game2.AwayTeamID, matchupHistory)
 
 		// Game 3
 		game3 := mk(baseID+2, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 3", ts.Season, invitational.Name), int(invitational.Week), true, participatingArena)
@@ -321,6 +660,23 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		game3.AwayTeamID = participatingTeams[0].ID
 		game3.AwayTeamCoach = participatingTeams[0].Coach
 		game3.GameDay = "B"
+		balanceMatchupHomeAway(&game3, matchupHistory)
+
+		if timeSlotMap[game3.HomeTeamID][uint(game3.Week)] == nil {
+			timeSlotMap[game3.HomeTeamID][uint(game3.Week)] = make(map[string]bool)
+		}
+		if timeSlotMap[game3.AwayTeamID][uint(game3.Week)] == nil {
+			timeSlotMap[game3.AwayTeamID][uint(game3.Week)] = make(map[string]bool)
+		}
+
+		timeSlotMap[game3.HomeTeamID][uint(game3.Week)][game3.GameDay] = true
+		timeSlotMap[game3.AwayTeamID][uint(game3.Week)][game3.GameDay] = true
+
+		homeGamesByTeam[game3.HomeTeamID]++
+		awayGamesByTeam[game3.AwayTeamID]++
+
+		recordMatchup(game3.HomeTeamID, game3.AwayTeamID, matchupHistory)
+
 		// Game 4
 		game4 := mk(baseID+3, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 4", ts.Season, invitational.Name), int(invitational.Week), true, participatingArena)
 		game4.HomeTeam = participatingTeams[1].Abbreviation
@@ -330,6 +686,23 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		game4.AwayTeamID = participatingTeams[2].ID
 		game4.AwayTeamCoach = participatingTeams[2].Coach
 		game4.GameDay = "B"
+		balanceMatchupHomeAway(&game4, matchupHistory)
+
+		if timeSlotMap[game4.HomeTeamID][uint(game4.Week)] == nil {
+			timeSlotMap[game4.HomeTeamID][uint(game4.Week)] = make(map[string]bool)
+		}
+		if timeSlotMap[game4.AwayTeamID][uint(game4.Week)] == nil {
+			timeSlotMap[game4.AwayTeamID][uint(game4.Week)] = make(map[string]bool)
+		}
+
+		timeSlotMap[game4.HomeTeamID][uint(game4.Week)][game4.GameDay] = true
+		timeSlotMap[game4.AwayTeamID][uint(game4.Week)][game4.GameDay] = true
+
+		homeGamesByTeam[game4.HomeTeamID]++
+		awayGamesByTeam[game4.AwayTeamID]++
+
+		recordMatchup(game4.HomeTeamID, game4.AwayTeamID, matchupHistory)
+
 		// Game 5
 		game5 := mk(baseID+4, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 5", ts.Season, invitational.Name), int(invitational.Week), true, participatingArena)
 		game5.HomeTeam = participatingTeams[0].Abbreviation
@@ -338,7 +711,28 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		game5.AwayTeam = participatingTeams[2].Abbreviation
 		game5.AwayTeamID = participatingTeams[2].ID
 		game5.AwayTeamCoach = participatingTeams[2].Coach
-		game5.GameDay = "B"
+		game5.GameDay = "C"
+		balanceMatchupHomeAway(&game5, matchupHistory)
+
+		if timeSlotMap[game5.HomeTeamID][uint(game5.Week)] == nil {
+			timeSlotMap[game5.HomeTeamID][uint(game5.Week)] = make(map[string]bool)
+		}
+		if timeSlotMap[game5.AwayTeamID][uint(game5.Week)] == nil {
+			timeSlotMap[game5.AwayTeamID][uint(game5.Week)] = make(map[string]bool)
+		}
+
+		timeSlotMap[game5.HomeTeamID][uint(game5.Week)][game5.GameDay] = true
+		timeSlotMap[game5.AwayTeamID][uint(game5.Week)][game5.GameDay] = true
+
+		// We do not go against the remaining game count for C Day games
+		// remainingGamesLeftByTeam[game5.HomeTeamID]--
+		// remainingGamesLeftByTeam[game5.AwayTeamID]--
+
+		homeGamesByTeam[game5.HomeTeamID]++
+		awayGamesByTeam[game5.AwayTeamID]++
+
+		recordMatchup(game5.HomeTeamID, game5.AwayTeamID, matchupHistory)
+
 		// Game 6
 		game6 := mk(baseID+5, uint8(invitational.ID), fmt.Sprintf("%d %s - Game 6", ts.Season, invitational.Name), int(invitational.Week), true, participatingArena)
 		game6.HomeTeam = participatingTeams[1].Abbreviation
@@ -347,9 +741,26 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		game6.AwayTeam = participatingTeams[3].Abbreviation
 		game6.AwayTeamID = participatingTeams[3].ID
 		game6.AwayTeamCoach = participatingTeams[3].Coach
-		game6.GameDay = "B"
+		game6.GameDay = "C"
+		balanceMatchupHomeAway(&game6, matchupHistory)
+
+		if timeSlotMap[game6.HomeTeamID][uint(game6.Week)] == nil {
+			timeSlotMap[game6.HomeTeamID][uint(game6.Week)] = make(map[string]bool)
+		}
+		if timeSlotMap[game6.AwayTeamID][uint(game6.Week)] == nil {
+			timeSlotMap[game6.AwayTeamID][uint(game6.Week)] = make(map[string]bool)
+		}
+
+		timeSlotMap[game6.HomeTeamID][uint(game6.Week)][game6.GameDay] = true
+		timeSlotMap[game6.AwayTeamID][uint(game6.Week)][game6.GameDay] = true
+
+		homeGamesByTeam[game6.HomeTeamID]++
+		awayGamesByTeam[game6.AwayTeamID]++
+
+		recordMatchup(game6.HomeTeamID, game6.AwayTeamID, matchupHistory)
 
 		gamesToUpload = append(gamesToUpload, game1, game2, game3, game4, game5, game6)
+		baseID += 6
 	}
 
 	// Iterate through each week and time slot
@@ -386,11 +797,10 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 				for j := i + 1; j < len(availableTeams); j++ {
 					opponent := availableTeams[j]
 
-					// Check if valid opponent: different conference, not yet matched, has games remaining, and haven't faced each other
+					// Prefer a new opponent in the primary pass; cleanup may use permitted rematches.
 					if !matchedInSlot[opponent.ID] &&
-						opponent.ConferenceID != team.ConferenceID &&
 						remainingGamesLeftByTeam[opponent.ID] > 0 &&
-						!opponentsFacedMap[team.ID][opponent.ID] {
+						canScheduleMatchup(team, opponent, matchupHistory, nil, false) {
 						opponentIndex = j
 						break
 					}
@@ -403,42 +813,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 
 				opponent := availableTeams[opponentIndex]
 
-				// Decide which team is home based on home/away balance
-				var homeTeam, awayTeam structs.CollegeTeam
-
-				// Prefer to balance user teams first
-				if isUserTeam[team.ID] && !isUserTeam[opponent.ID] {
-					// User team: prioritize balance
-					if homeGamesByTeam[team.ID] <= awayGamesByTeam[team.ID] {
-						homeTeam, awayTeam = team, opponent
-					} else {
-						homeTeam, awayTeam = opponent, team
-					}
-				} else if !isUserTeam[team.ID] && isUserTeam[opponent.ID] {
-					// Opponent is user team: prioritize their balance
-					if homeGamesByTeam[opponent.ID] <= awayGamesByTeam[opponent.ID] {
-						homeTeam, awayTeam = opponent, team
-					} else {
-						homeTeam, awayTeam = team, opponent
-					}
-				} else {
-					// Both user or both AI: balance based on current counts
-					teamHomeDeficit := homeGamesByTeam[team.ID] - awayGamesByTeam[team.ID]
-					oppHomeDeficit := homeGamesByTeam[opponent.ID] - awayGamesByTeam[opponent.ID]
-
-					if teamHomeDeficit < oppHomeDeficit {
-						homeTeam, awayTeam = team, opponent
-					} else if teamHomeDeficit > oppHomeDeficit {
-						homeTeam, awayTeam = opponent, team
-					} else {
-						// Equal deficit, randomize
-						if rand.Intn(2) == 0 {
-							homeTeam, awayTeam = team, opponent
-						} else {
-							homeTeam, awayTeam = opponent, team
-						}
-					}
-				}
+				homeTeam, awayTeam := chooseHomeAway(team, opponent, isUserTeam, homeGamesByTeam, awayGamesByTeam, matchupHistory)
 
 				// Create match
 				match := structs.CollegeGame{
@@ -483,9 +858,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 				homeGamesByTeam[homeTeam.ID]++
 				awayGamesByTeam[awayTeam.ID]++
 
-				// Mark that these teams have faced each other
-				opponentsFacedMap[homeTeam.ID][awayTeam.ID] = true
-				opponentsFacedMap[awayTeam.ID][homeTeam.ID] = true
+				recordMatchup(homeTeam.ID, awayTeam.ID, matchupHistory)
 			}
 
 			// Log teams that were available this slot but could not be paired
@@ -497,9 +870,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 		}
 	}
 
-	// Cleanup pass: schedule any remaining games with relaxed constraints.
-	// The only requirement is that the two teams are from different conferences;
-	// the opponentsFacedMap check is intentionally dropped to allow rematches.
+	// Cleanup pass permits repeat matchups up to the per-pair limits.
 	fmt.Println("Starting cleanup scheduling pass for remaining unscheduled games...")
 	for _, week := range oocWeeks {
 		for _, timeSlot := range timeSlots {
@@ -528,11 +899,9 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 				opponentIndex := -1
 				for j := i + 1; j < len(cleanupAvailable); j++ {
 					opponent := cleanupAvailable[j]
-					// Relaxed: only require different conference and no previous matchup
 					if !cleanupMatchedInSlot[opponent.ID] &&
-						opponent.ConferenceID != team.ConferenceID &&
 						remainingGamesLeftByTeam[opponent.ID] > 0 &&
-						!opponentsFacedMap[team.ID][opponent.ID] {
+						canScheduleMatchup(team, opponent, matchupHistory, nil, true) {
 						opponentIndex = j
 						break
 					}
@@ -544,37 +913,9 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 
 				opponent := cleanupAvailable[opponentIndex]
 
-				var homeTeam, awayTeam structs.CollegeTeam
-				if isUserTeam[team.ID] && !isUserTeam[opponent.ID] {
-					if homeGamesByTeam[team.ID] <= awayGamesByTeam[team.ID] {
-						homeTeam, awayTeam = team, opponent
-					} else {
-						homeTeam, awayTeam = opponent, team
-					}
-				} else if !isUserTeam[team.ID] && isUserTeam[opponent.ID] {
-					if homeGamesByTeam[opponent.ID] <= awayGamesByTeam[opponent.ID] {
-						homeTeam, awayTeam = opponent, team
-					} else {
-						homeTeam, awayTeam = team, opponent
-					}
-				} else {
-					teamHomeDeficit := homeGamesByTeam[team.ID] - awayGamesByTeam[team.ID]
-					oppHomeDeficit := homeGamesByTeam[opponent.ID] - awayGamesByTeam[opponent.ID]
-					if teamHomeDeficit < oppHomeDeficit {
-						homeTeam, awayTeam = team, opponent
-					} else if teamHomeDeficit > oppHomeDeficit {
-						homeTeam, awayTeam = opponent, team
-					} else {
-						if rand.Intn(2) == 0 {
-							homeTeam, awayTeam = team, opponent
-						} else {
-							homeTeam, awayTeam = opponent, team
-						}
-					}
-				}
+				homeTeam, awayTeam := chooseHomeAway(team, opponent, isUserTeam, homeGamesByTeam, awayGamesByTeam, matchupHistory)
 
-				match := structs.CollegeGame{
-
+				game := structs.CollegeGame{
 					BaseGame: structs.BaseGame{
 						SeasonID:      ts.SeasonID,
 						Week:          int(week),
@@ -593,7 +934,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 					},
 				}
 
-				gamesToUpload = append(gamesToUpload, match)
+				gamesToUpload = append(gamesToUpload, game)
 
 				cleanupMatchedInSlot[team.ID] = true
 				cleanupMatchedInSlot[opponent.ID] = true
@@ -614,8 +955,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 				homeGamesByTeam[homeTeam.ID]++
 				awayGamesByTeam[awayTeam.ID]++
 
-				opponentsFacedMap[homeTeam.ID][awayTeam.ID] = true
-				opponentsFacedMap[awayTeam.ID][homeTeam.ID] = true
+				recordMatchup(homeTeam.ID, awayTeam.ID, matchupHistory)
 
 				fmt.Printf("Cleanup: Scheduled Week %d, Slot %s: TeamID %d (%s) vs TeamID %d (%s)\n",
 					week, timeSlot, homeTeam.ID, homeTeam.Abbreviation, awayTeam.ID, awayTeam.Abbreviation)
@@ -624,11 +964,13 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 	}
 
 	// Validate the schedule - check if all teams that need OOC games got enough
-	expectedGamesPerTeam := len(oocWeeks) * len(timeSlots) // 4 weeks * 2 slots = 8 games expected per team
+	expectedGamesPerTeam := maxNumberOfGamesPerTeam
 
 	for _, match := range gamesToUpload {
-		gamesScheduledPerTeam[match.HomeTeamID]++
-		gamesScheduledPerTeam[match.AwayTeamID]++
+		if countsTowardGameLimit(match.GameDay) {
+			gamesScheduledPerTeam[match.HomeTeamID]++
+			gamesScheduledPerTeam[match.AwayTeamID]++
+		}
 	}
 
 	// Count teams with insufficient games
@@ -657,10 +999,10 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 	// No, we need a perfect schedule generated.
 	tolerance := 0
 	if insufficientTeams > tolerance {
-		return gamesToUpload, fmt.Errorf("incomplete schedule: %d teams have insufficient games", insufficientTeams)
+		return gamesToUpload, []structs.HockeyInvitationalRequest{}, fmt.Errorf("incomplete schedule: %d teams have insufficient games", insufficientTeams)
 	}
 
-	return gamesToUpload, nil
+	return gamesToUpload, invitationalsToUpload, nil
 }
 
 // ShuffleTeams randomizes the order of teams in a slice
@@ -672,4 +1014,26 @@ func ShuffleTeams(teams []structs.CollegeTeam) []structs.CollegeTeam {
 		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	})
 	return shuffled
+}
+
+func hasScheduledInvitational(games []structs.CollegeGame, invitationalID uint, seasonID uint) bool {
+	for _, game := range games {
+		if game.IsInvitational && uint(game.InvitationalID) == invitationalID && game.SeasonID == seasonID {
+			return true
+		}
+	}
+	return false
+}
+
+func isTeamAvailableForInvitational(timeSlotMap map[uint]map[uint]map[string]bool, teamID uint, week uint) bool {
+	weekSlots := timeSlotMap[teamID][week]
+	return !weekSlots["A"] && !weekSlots["B"] && !weekSlots["C"]
+}
+
+func countsTowardGameLimit(gameDay string) bool {
+	return gameDay != "C"
+}
+
+func isOOCScheduleWeek(week int) bool {
+	return week >= int(firstOOCWeek) && week <= int(lastOOCWeek)
 }

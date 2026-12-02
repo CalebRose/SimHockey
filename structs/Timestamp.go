@@ -1,6 +1,9 @@
 package structs
 
-import "gorm.io/gorm"
+import (
+	util "github.com/CalebRose/SimHockey/_util"
+	"gorm.io/gorm"
+)
 
 type UpdateTimestampDTO struct {
 	WeekID      uint
@@ -102,6 +105,20 @@ func (t *Timestamp) MoveUpFreeAgencyRound() {
 		t.IsFreeAgencyLocked = true
 		t.IsDraftTime = true
 	}
+}
+
+func (t *Timestamp) CheckPreseasonStatus() {
+	switch t.Phase {
+	case 13:
+		t.IsPreseason = true
+		t.Week = 1
+		t.WeekID = util.GetWeekID(t.SeasonID, uint(t.Week))
+	case 14:
+		t.IsPreseason = false
+		t.Week = 1
+		t.WeekID = util.GetWeekID(t.SeasonID, uint(t.Week))
+	}
+
 }
 
 func (t *Timestamp) MoveUpPhase() {

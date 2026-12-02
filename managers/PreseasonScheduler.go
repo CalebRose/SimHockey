@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"strconv"
 
+	util "github.com/CalebRose/SimHockey/_util"
 	"github.com/CalebRose/SimHockey/dbprovider"
 	"github.com/CalebRose/SimHockey/repository"
 	"github.com/CalebRose/SimHockey/structs"
@@ -16,12 +17,12 @@ func GeneratePreseasonGames() {
 	db := dbprovider.GetInstance().GetDB()
 
 	collegeTeamMap := GetCollegeTeamMap()
-	proTeamMap := GetProTeamMap()
 
 	collegeGames := GetCollegeGamesForPreseason(collegeTeamMap)
 	if collegeGames == nil {
 		return
 	}
+	proTeamMap := GetProTeamMap()
 	proGames := GetProGamesForPreseason(proTeamMap)
 
 	err := db.Transaction(func(tx *gorm.DB) error {
@@ -41,7 +42,6 @@ func GeneratePreseasonGames() {
 func GetCollegeGamesForPreseason(teamMap map[uint]structs.CollegeTeam) []structs.CollegeGame {
 	ts := GetTimestamp()
 	existingGames, err := repository.FindCollegeGamesWithError(repository.GamesClauses{
-		WeekID:      strconv.Itoa(int(ts.WeekID)),
 		SeasonID:    strconv.Itoa(int(ts.SeasonID)),
 		IsPreseason: true,
 	})
@@ -133,7 +133,7 @@ func generateCollegePreseasonSchedule(ts structs.Timestamp, teamMap map[uint]str
 		for _, opponentID := range candidates {
 			occupied[selectedSlot][selectedTeam], occupied[selectedSlot][opponentID] = true, true
 			played[selectedTeam][opponentID], played[opponentID][selectedTeam] = true, true
-			games = append(games, generateCollegeGame(ts.SeasonID, ts.WeekID, ts.Week, selectedTeam, opponentID, selectedSlot, "", teamMap, true))
+			games = append(games, generateCollegeGame(ts.SeasonID, util.GetWeekID(ts.SeasonID, 1), 1, selectedTeam, opponentID, selectedSlot, "", teamMap, true))
 			if schedule() {
 				return true
 			}
@@ -157,54 +157,110 @@ func generateCollegePreseasonSchedule(ts structs.Timestamp, teamMap map[uint]str
 
 func GetProGamesForPreseason(teamMap map[uint]structs.ProfessionalTeam) []structs.ProfessionalGame {
 	ts := GetTimestamp()
-	playedGameReference := make(map[uint]map[uint]bool)
-	games := []structs.ProfessionalGame{}
-	gameDay := "A"
-	teamIDs := make([]uint, 0, len(teamMap))
-	for id := range teamMap {
-		teamIDs = append(teamIDs, id)
-		playedGameReference[id] = make(map[uint]bool)
+	existingGames, err := repository.FindProfessionalGamesWithError(repository.GamesClauses{
+		WeekID:      strconv.Itoa(int(ts.WeekID)),
+		SeasonID:    strconv.Itoa(int(ts.SeasonID)),
+		IsPreseason: true,
+	})
+	if err != nil {
+		log.Printf("could not load professional preseason games: %v", err)
+		return nil
 	}
 
-	for round := 1; round <= 3; round++ {
-		var pairings [][2]uint
-		const maxTries = 500
-		for tries := 0; tries < maxTries; tries++ {
-			// shuffle
-			rand.Shuffle(len(teamIDs), func(i, j int) {
-				teamIDs[i], teamIDs[j] = teamIDs[j], teamIDs[i]
-			})
+	games, err := generateProfessionalPreseasonSchedule(ts, teamMap, existingGames)
+	if err != nil {
+		log.Printf("could not generate professional preseason schedule: %v", err)
+		return nil
+	}
+	return games
+}
 
-			// attempt to pair
-			var err error
-			pairings, err = createProGamePairings(teamIDs, teamMap, playedGameReference)
+func generateProfessionalPreseasonSchedule(ts structs.Timestamp, teamMap map[uint]structs.ProfessionalTeam, existingGames []structs.ProfessionalGame) ([]structs.ProfessionalGame, error) {
+	timeSlots := []string{"A", "B", "C"}
+	teamIDs := make([]uint, 0, len(teamMap))
+	played := make(map[uint]map[uint]bool, len(teamMap))
+	occupied := make(map[string]map[uint]bool, len(timeSlots))
+	for _, slot := range timeSlots {
+		occupied[slot] = make(map[uint]bool)
+	}
+	for id := range teamMap {
+		teamIDs = append(teamIDs, id)
+		played[id] = make(map[uint]bool)
+	}
+
+	for _, game := range existingGames {
+		slots, hasSlot := occupied[game.GameDay]
+		if hasSlot {
+			for _, teamID := range []uint{game.HomeTeamID, game.AwayTeamID} {
+				if teamID == 0 {
+					continue
+				}
+				if slots[teamID] {
+					return nil, fmt.Errorf("team %d is already scheduled more than once in slot %s", teamID, game.GameDay)
+				}
+				slots[teamID] = true
+			}
+		}
+		if game.HomeTeamID != 0 && game.AwayTeamID != 0 &&
+			played[game.HomeTeamID] != nil && played[game.AwayTeamID] != nil {
+			played[game.HomeTeamID][game.AwayTeamID] = true
+			played[game.AwayTeamID][game.HomeTeamID] = true
+		}
+	}
+
+	games := make([]structs.ProfessionalGame, 0)
+	const maxTries = 2000
+	for _, slot := range timeSlots {
+		availableTeamIDs := make([]uint, 0, len(teamIDs))
+		for _, teamID := range teamIDs {
+			if !occupied[slot][teamID] {
+				availableTeamIDs = append(availableTeamIDs, teamID)
+			}
+		}
+		if len(availableTeamIDs) == 0 {
+			continue
+		}
+		if len(availableTeamIDs)%2 != 0 {
+			return nil, fmt.Errorf("cannot complete preseason slot %s with an odd number of unscheduled teams", slot)
+		}
+
+		var pairings [][2]uint
+		var selectedHistory map[uint]map[uint]bool
+		for attempt := 0; attempt < maxTries; attempt++ {
+			candidateIDs := append([]uint(nil), availableTeamIDs...)
+			rand.Shuffle(len(candidateIDs), func(i, j int) {
+				candidateIDs[i], candidateIDs[j] = candidateIDs[j], candidateIDs[i]
+			})
+			candidateHistory := cloneProfessionalOpponentHistory(played)
+			candidatePairings, err := createProGamePairings(candidateIDs, teamMap, candidateHistory)
 			if err == nil {
-				// success!
+				pairings = candidatePairings
+				selectedHistory = candidateHistory
 				break
 			}
 		}
-		if len(pairings)*2 != len(teamIDs) {
-			log.Fatalf("couldn’t find a full pairing on round %d after %d tries", round, maxTries)
+		if selectedHistory == nil {
+			return nil, fmt.Errorf("unable to complete professional preseason slot %s after %d pairing attempts", slot, maxTries)
 		}
-
-		// generate the Game objects
+		played = selectedHistory
 		for _, pair := range pairings {
-			game := generateProfessionalGame(
-				ts.SeasonID, ts.WeekID,
-				ts.Week,
-				pair[0], pair[1],
-				gameDay, teamMap, true,
-			)
-			games = append(games, game)
-		}
-
-		// rotate gameDay A→B→C
-		switch gameDay {
-		case "A":
-			gameDay = "B"
-		case "B":
-			gameDay = "C"
+			games = append(games, generateProfessionalGame(
+				ts.SeasonID, util.GetWeekID(ts.SeasonID, 1), 1, pair[0], pair[1], slot, teamMap, true,
+			))
+			occupied[slot][pair[0]] = true
+			occupied[slot][pair[1]] = true
 		}
 	}
-	return games
+	return games, nil
+}
+
+func cloneProfessionalOpponentHistory(history map[uint]map[uint]bool) map[uint]map[uint]bool {
+	clone := make(map[uint]map[uint]bool, len(history))
+	for teamID, opponents := range history {
+		clone[teamID] = make(map[uint]bool, len(opponents))
+		for opponentID, played := range opponents {
+			clone[teamID][opponentID] = played
+		}
+	}
+	return clone
 }

@@ -442,7 +442,6 @@ var elevenTeamSchedule = []scheduleEntry{
 	{week: 12, slot: "A", homeIdx: 1, awayIdx: 3},
 	{week: 12, slot: "A", homeIdx: 2, awayIdx: 9},
 	{week: 12, slot: "A", homeIdx: 6, awayIdx: 5},
-	{week: 12, slot: "B", homeIdx: 7, awayIdx: 10},
 	{week: 12, slot: "B", homeIdx: 1, awayIdx: 7},
 	{week: 12, slot: "B", homeIdx: 5, awayIdx: 2},
 	{week: 12, slot: "B", homeIdx: 4, awayIdx: 10},
@@ -494,6 +493,7 @@ var elevenTeamSchedule = []scheduleEntry{
 	{week: 17, slot: "A", homeIdx: 8, awayIdx: 9},
 	{week: 17, slot: "B", homeIdx: 1, awayIdx: 0},
 	{week: 17, slot: "B", homeIdx: 3, awayIdx: 8},
+	{week: 17, slot: "B", homeIdx: 7, awayIdx: 10},
 }
 
 // ------------------------------------------------------------------
