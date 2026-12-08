@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CalebRose/SimHockey/firebase"
 	fbsvc "github.com/CalebRose/SimHockey/firebase"
 	"github.com/CalebRose/SimHockey/structs"
 )
@@ -779,10 +780,23 @@ func CreateRecruitingSyncForumThread(season, week int, signings []string) {
 	log.Printf("ForumManager: created recruiting sync thread %s for season %d week %d", thread.ID, season, week)
 }
 
+func RewardAchievement(ctx context.Context, username string, achievementTypeID int64) error {
+	uid, err := firebase.ResolveAchievementRecipient(ctx, username)
+	if err != nil {
+		return err
+	}
+	return firebase.AwardAchievement(ctx, firebase.AchievementAward{
+		UserID: uid, AchievementTypeID: achievementTypeID,
+	})
+}
+
 // CreateCustomCrootForumThread posts a "Meet the Croots" thread to the SimCHL media forum.
 func CreateCustomCrootForumThread(recruitID uint, dto structs.CustomRecruitDTO) {
 	ctx := context.Background()
 
+	if err := RewardAchievement(ctx, dto.CustomCrootFor, 95); err != nil {
+		log.Printf("ForumManager: failed to award custom recruit achievement: %v", err)
+	}
 	// Only the US, Canada, Sweden and Russia have states/provinces/regions.
 	locationParts := make([]string, 0, 3)
 	for _, part := range []string{dto.City, dto.State, dto.Country} {

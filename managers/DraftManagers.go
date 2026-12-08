@@ -1,14 +1,18 @@
 package managers
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"math/rand"
 	"sort"
 	"strconv"
 	"sync"
+	"time"
 
 	util "github.com/CalebRose/SimHockey/_util"
 	"github.com/CalebRose/SimHockey/dbprovider"
+	fb "github.com/CalebRose/SimHockey/firebase"
 	"github.com/CalebRose/SimHockey/repository"
 	"github.com/CalebRose/SimHockey/structs"
 )
@@ -218,13 +222,31 @@ func ExportDraftedPlayers(picks []structs.DraftPick) bool {
 
 	newProPlayerRecords := []structs.ProfessionalPlayer{}
 	newContractRecords := []structs.ProContract{}
-
+	var prevCollegeStandings []structs.CollegeStandings
+	if ts.SeasonID <= 1 {
+		log.Printf("achievement: no preceding college season for draft season %d", ts.SeasonID)
+	} else if err := db.Where("season_id = ? AND league_id = ?", ts.SeasonID-1, 1).Find(&prevCollegeStandings).Error; err != nil {
+		log.Printf("achievement: load college standings for draft season %d: %v", ts.SeasonID, err)
+	}
+	collegeStandingsMap := MakeCollegeStandingsMap(prevCollegeStandings)
 	collegePlayers := repository.FindAllCollegePlayers(repository.PlayerQuery{})
 	draftableCollegePlayerMap := MakeCollegePlayerMap(collegePlayers)
 	proPlayers := repository.FindAllProPlayers(repository.PlayerQuery{})
 	proPlayerMap := MakeProfessionalPlayerMap(proPlayers)
 	draftPicks := repository.FindDraftPicks(strconv.Itoa(int(ts.SeasonID)))
 	draftPickMap := MakeDraftPickMapByPickID(draftPicks)
+	var achievements []PendingAchievement
+	collectAchievement := func(pick structs.DraftPick, collegePlayer structs.CollegePlayer, draftee structs.DraftablePlayer) {
+		if pick.SeasonID != ts.SeasonID {
+			return
+		}
+		awards, err := draftDevelopmentAchievements(pick, collegePlayer, draftee, collegeStandingsMap)
+		if err != nil {
+			log.Printf("achievement: draft pick %d: %v", pick.ID, err)
+		} else {
+			achievements = append(achievements, awards...)
+		}
+	}
 
 	for _, pick := range picks {
 		if pick.IsVoid {
@@ -232,10 +254,10 @@ func ExportDraftedPlayers(picks []structs.DraftPick) bool {
 		}
 		playerId := strconv.Itoa(int(pick.DrafteeID))
 		draftee := repository.FindDraftablePlayerRecord(repository.ScoutProfileQuery{PlayerID: playerId})
+		collegePlayer := draftableCollegePlayerMap[pick.DrafteeID]
 		isCalledUp := false
 		if draftee.DraftablePlayerType == 0 {
 			// Update college player record
-			collegePlayer := draftableCollegePlayerMap[pick.DrafteeID]
 			collegePlayer.AssignDraftedTeamData(pick)
 			repository.SaveCollegeHockeyPlayerRecord(collegePlayer, db)
 		} else if draftee.DraftablePlayerType == 1 {
@@ -259,6 +281,10 @@ func ExportDraftedPlayers(picks []structs.DraftPick) bool {
 			proPlayer.MarketPreference = uint8(util.GenerateNormalizedIntFromRange(1, 9))
 			playerReference := proPlayerMap[proPlayer.ID]
 			if playerReference.ID > 0 {
+				existingPick := draftPickMap[pick.ID]
+				if existingPick.DrafteeID == pick.DrafteeID {
+					collectAchievement(existingPick, collegePlayer, draftee)
+				}
 				continue
 			}
 			// year1Salary := util.GetDrafteeSalary(pick.DraftNumber, 1, pick.DraftRound, true)
@@ -292,6 +318,7 @@ func ExportDraftedPlayers(picks []structs.DraftPick) bool {
 		draftPick.MapDraftPickResults(pick.DrafteeID)
 		draftPick.IsCalledUp = isCalledUp
 		repository.SaveDraftPickRecord(draftPick, db)
+		collectAchievement(draftPick, collegePlayer, draftee)
 	}
 
 	draftablePlayers := repository.FindAllDraftablePlayers(repository.PlayerQuery{})
@@ -322,13 +349,54 @@ func ExportDraftedPlayers(picks []structs.DraftPick) bool {
 		newProPlayerRecords = append(newProPlayerRecords, proPlayer)
 	}
 
-	repository.CreateProHockeyPlayerRecordsBatch(db, newProPlayerRecords, 250)
-	repository.CreateProContractRecordsBatch(db, newContractRecords, 250)
+	if err := repository.CreateProHockeyPlayerRecordsBatch(db, newProPlayerRecords, 250); err != nil {
+		log.Printf("draft: create professional players: %v", err)
+		return false
+	}
+	if err := repository.CreateProContractRecordsBatch(db, newContractRecords, 250); err != nil {
+		log.Printf("draft: create professional contracts: %v", err)
+		return false
+	}
 
 	ts.DraftIsOver()
 	ts.DraftComplete = true
 	repository.SaveTimestamp(ts, db)
+	if len(achievements) > 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := AwardPendingAchievements(ctx, achievements, make(map[string]string)); err != nil {
+			log.Printf("achievement: draft season %d: %v", ts.SeasonID, err)
+		}
+	}
 	return true
+}
+
+func draftDevelopmentAchievements(pick structs.DraftPick, collegePlayer structs.CollegePlayer,
+	draftee structs.DraftablePlayer, standings map[uint]structs.CollegeStandings) ([]PendingAchievement, error) {
+	if pick.IsVoid || pick.DraftRound != 1 || pick.DrafteeID == 0 {
+		return nil, nil
+	}
+	var teamID uint
+	if collegePlayer.ID == pick.DrafteeID && collegePlayer.LeagueID == 1 {
+		teamID = uint(collegePlayer.TeamID)
+	} else if draftee.ID == pick.DrafteeID && draftee.DraftablePlayerType == 1 {
+		teamID = draftee.CollegeID
+	}
+	standing, found := standings[teamID]
+	if teamID == 0 || !found || standing.TeamID != teamID || standing.LeagueID != 1 {
+		return nil, nil
+	}
+	username := humanAchievementUsername(standing.Coach)
+	if username == "" {
+		return nil, nil
+	}
+	if standing.SeasonID == 0 || standing.Season == 0 {
+		return nil, fmt.Errorf("college team %d has incomplete season data", teamID)
+	}
+	return []PendingAchievement{{username: username, award: fb.AchievementAward{
+		AchievementTypeID: 36, TeamID: int64(teamID), SeasonID: int64(standing.SeasonID),
+		Replacements: map[string]string{"Season": strconv.FormatUint(uint64(standing.Season), 10)},
+	}}}, nil
 }
 
 func BringUpCollegePlayerToPros(pickID string) bool {

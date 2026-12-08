@@ -154,7 +154,6 @@ func (r *RecruitingTeamProfile) AssignHistoricRank(rank int) {
 	r.Y3Rank = r.Y2Rank
 	r.Y2Rank = r.Y1Rank
 	r.Y1Rank = uint16(rank)
-
 }
 
 func (r *RecruitingTeamProfile) UpdateTotalSignedRecruits(num uint8) {

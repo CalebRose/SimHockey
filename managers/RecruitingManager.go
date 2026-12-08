@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"sort"
@@ -210,6 +211,11 @@ func RevokeScholarshipFromRecruit(dto structs.UpdateRecruitProfileDto) (structs.
 	if !crootProfile.Scholarship {
 		fmt.Printf("%s", "\nCannot revoke an inexistant scholarship from Recruit "+strconv.Itoa(int(crootProfile.RecruitID)))
 		return crootProfile, teamProfile
+	}
+
+	ctx := context.Background()
+	if err := RewardAchievement(ctx, teamProfile.Recruiter, 107); err != nil {
+		log.Printf("RecruitingManager: failed to award scholarship revocation achievement: %v", err)
 	}
 
 	// recruitingPointsProfile.ToggleScholarship()
@@ -492,7 +498,7 @@ func CreateCustomCroot(dto structs.CustomRecruitDTO) structs.Recruit {
 	repository.CreateHockeyRecruitRecordsBatch(db, []structs.Recruit{recruit}, 1)
 	repository.CreateFaceRecordsBatch(db, []structs.FaceData{face}, 1)
 
-	CreateCustomCrootForumThread(recruit.ID, dto)
+	go CreateCustomCrootForumThread(recruit.ID, dto)
 
 	return recruit
 }

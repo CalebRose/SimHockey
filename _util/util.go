@@ -164,7 +164,6 @@ func GetLetterGrade(attr int, year int) string {
 	return "F"
 }
 
-
 var GradeScale = []string{
 	"F", "D", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+",
 }
@@ -490,4 +489,13 @@ func GetDefensiveSystemString(code uint8) string {
 	default:
 		return "Unknown"
 	}
+}
+
+func Contains(slice []uint, item uint) bool {
+	for _, v := range slice {
+		if v == item {
+			return true
+		}
+	}
+	return false
 }

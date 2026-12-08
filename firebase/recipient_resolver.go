@@ -2,11 +2,33 @@ package firebase
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"strings"
 
 	"cloud.google.com/go/firestore"
 	"google.golang.org/api/iterator"
 )
+
+// ResolveAchievementRecipient resolves a human coach or staff member to a Firebase UID.
+func ResolveAchievementRecipient(ctx context.Context, username string) (string, error) {
+	username = strings.TrimSpace(username)
+	if username == "" || strings.EqualFold(username, "ai") {
+		return "", fmt.Errorf("invalid achievement username %q", username)
+	}
+	client, err := getFirestoreClient()
+	if err != nil {
+		return "", err
+	}
+	uid, err := resolveUID(ctx, client, username)
+	if err != nil {
+		return "", fmt.Errorf("resolve achievement username %q: %w", username, err)
+	}
+	if uid == "" {
+		return "", fmt.Errorf("no Firebase user for achievement username %q", username)
+	}
+	return uid, nil
+}
 
 // ResolveUIDsByUsernames queries the Firestore "users" collection for each
 // username and returns the matching document IDs (i.e. Firebase Auth UIDs).

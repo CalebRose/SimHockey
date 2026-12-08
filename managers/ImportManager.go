@@ -1,6 +1,8 @@
 package managers
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"math/rand"
@@ -1424,4 +1426,122 @@ func ImportHockeyInvitationals() {
 	// db.Create(&lakePlacidInvitational)
 	// db.Create(&statenIslandInvitational)
 	// db.Create(&cactusCup)
+}
+
+// ImportPreviousAchievementsForAllUsers backfills supported achievements from
+// prior-season games and standings.
+func ImportPreviousAchievementsForAllUsers() error {
+	db := dbprovider.GetInstance().GetDB()
+	ts := GetTimestamp()
+	collegeTeams := repository.FindAllCollegeTeams(repository.TeamClauses{})
+	collegeTeamsMap := MakeCollegeTeamMap(collegeTeams)
+	if ts.SeasonID == 0 {
+		return fmt.Errorf("cannot backfill achievements without a current season")
+	}
+	standings := repository.FindAllCollegeStandings(repository.StandingsQuery{
+		LessThanSeasonID: fmt.Sprintf("%d", ts.SeasonID),
+		LeagueID:         "1",
+	})
+
+	seasons := make(map[uint]uint)
+	type seasonTeam struct{ seasonID, teamID uint }
+	chlStandings := make(map[seasonTeam]bool)
+	for _, s := range standings {
+		if previous, ok := seasons[s.SeasonID]; ok && previous != s.Season {
+			return fmt.Errorf("inconsistent season year for season ID %d", s.SeasonID)
+		}
+		seasons[s.SeasonID] = s.Season
+		chlStandings[seasonTeam{s.SeasonID, s.TeamID}] = true
+	}
+
+	games := repository.FindCollegeGames(repository.GamesClauses{
+		LessThanSeasonID:   fmt.Sprintf("%d", ts.SeasonID),
+		GameCompleted:      "Y",
+		ChronologicalOrder: true,
+	})
+	for i := range games {
+		game := &games[i]
+		if game.LeagueID == 0 && chlStandings[seasonTeam{game.SeasonID, game.HomeTeamID}] &&
+			chlStandings[seasonTeam{game.SeasonID, game.AwayTeamID}] {
+			game.LeagueID = 1
+		}
+	}
+
+	if err := BackfillCollegeTournamentChampions(db, games); err != nil {
+		return fmt.Errorf("backfill college tournament champions: %w", err)
+	}
+	uids := make(map[string]string)
+	var errs []error
+	if ts.SeasonID > 1 {
+		if err := awardCompletedCollegeSeasonAchievements(db, ts.SeasonID-1); err != nil {
+			errs = append(errs, fmt.Errorf("historical college season achievements: %w", err))
+		}
+		if err := awardHistoricalCollegeRebuilders(standings, games); err != nil {
+			errs = append(errs, fmt.Errorf("historical college rebuilder: %w", err))
+		}
+		if err := awardHistoricalProfessionalJourneyman(db, ts.SeasonID-1); err != nil {
+			errs = append(errs, fmt.Errorf("historical professional journeyman: %w", err))
+		}
+	}
+	for seasonID := range seasons {
+		champions, err := BackfillRegularConferenceChampions(db, seasonID)
+		if err == nil {
+			err = awardRegularConferenceChampions(db, champions)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("regular-season champions for season %d: %w", seasonID, err))
+		}
+	}
+	for _, team := range collegeTeams {
+		awards, err := collegeTeamAchievements(team, ts.SeasonID)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college team %d: %w", team.ID, err))
+			continue
+		}
+		if len(awards) == 0 {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err = AwardPendingAchievements(ctx, awards, uids)
+		cancel()
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college team %d: %w", team.ID, err))
+		}
+	}
+
+	for _, game := range games {
+		awards, err := collegeGameAchievements(game, seasons[game.SeasonID])
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		if len(awards) == 0 {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err = AwardPendingAchievements(ctx, awards, uids)
+		cancel()
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college game %d: %w", game.ID, err))
+		}
+	}
+
+	officialPolls := repository.FindCollegePollOfficial(repository.PollClauses{
+		LessThanSeasonID: fmt.Sprintf("%d", ts.SeasonID),
+	})
+
+	for _, poll := range officialPolls {
+		awards := collegePollAchievements(poll, collegeTeamsMap)
+		if len(awards) == 0 {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := AwardPendingAchievements(ctx, awards, uids)
+		cancel()
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college poll for season %d week %d: %w", poll.SeasonID, poll.Week, err))
+		}
+	}
+
+	return errors.Join(errs...)
 }

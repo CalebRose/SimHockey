@@ -1,10 +1,14 @@
 package managers
 
 import (
+	"context"
+	"log"
 	"sort"
 	"strconv"
+	"time"
 
 	"github.com/CalebRose/SimHockey/dbprovider"
+	fb "github.com/CalebRose/SimHockey/firebase"
 	"github.com/CalebRose/SimHockey/repository"
 	"github.com/CalebRose/SimHockey/structs"
 )
@@ -37,6 +41,7 @@ func SyncCollegePollSubmissionForCurrentWeek(week, weekID, seasonID uint) {
 	submissions := GetAllCollegePollsByWeekIDAndSeasonID(weekIDStr, seasonIDStr)
 
 	allCollegeTeams := GetAllCollegeTeams()
+	collegeTeamsMap := MakeCollegeTeamMap(allCollegeTeams)
 
 	voteMap := make(map[uint]*structs.TeamVote)
 
@@ -202,8 +207,32 @@ func SyncCollegePollSubmissionForCurrentWeek(week, weekID, seasonID uint) {
 			repository.SaveCollegeGameRecord(m, db)
 		}
 	}
+	if err := repository.CreateCollegePollRecord(db, officialPoll); err != nil {
+		log.Printf("achievement: could not save college poll for season %d week %d: %v", seasonID, week, err)
+		return
+	}
+	awards := collegePollAchievements(officialPoll, collegeTeamsMap)
+	if len(awards) > 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := AwardPendingAchievements(ctx, awards, make(map[string]string)); err != nil {
+			log.Printf("achievement: college poll season %d week %d team %d: %v", seasonID, week, officialPoll.Rank1ID, err)
+		}
+	}
+}
 
-	repository.CreateCollegePollRecord(db, officialPoll)
+func collegePollAchievements(poll structs.CollegePollOfficial, teams map[uint]structs.CollegeTeam) []PendingAchievement {
+	if poll.Rank1ID == 0 || poll.SeasonID == 0 {
+		return nil
+	}
+	team, found := teams[poll.Rank1ID]
+	username := humanAchievementUsername(team.Coach)
+	if !found || team.ID != poll.Rank1ID || team.LeagueID != 1 || !team.IsUserCoached || username == "" {
+		return nil
+	}
+	return []PendingAchievement{{username: username, award: fb.AchievementAward{
+		AchievementTypeID: 68, TeamID: int64(team.ID), SeasonID: int64(poll.SeasonID),
+	}}}
 }
 
 func CreatePoll(dto structs.CollegePollSubmission) structs.CollegePollSubmission {
@@ -221,7 +250,7 @@ func CreatePoll(dto structs.CollegePollSubmission) structs.CollegePollSubmission
 }
 
 func GetOfficialPollBySeasonID(seasonID string) []structs.CollegePollOfficial {
-	return repository.FindCollegePollOfficial(seasonID)
+	return repository.FindCollegePollOfficial(repository.PollClauses{SeasonID: seasonID})
 }
 
 func GeneratePreseasonPoll(ts structs.Timestamp) {

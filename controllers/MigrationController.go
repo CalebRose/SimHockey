@@ -55,3 +55,8 @@ func FixSimPHLRetiredPlayers(w http.ResponseWriter, r *http.Request) {
 	managers.FixSimPHLRetiredPlayers()
 	json.NewEncoder(w).Encode("Fix Sync Complete")
 }
+
+func BackfillAchievements(w http.ResponseWriter, r *http.Request) {
+	managers.ImportPreviousAchievementsForAllUsers()
+	json.NewEncoder(w).Encode("Fix Sync Complete")
+}

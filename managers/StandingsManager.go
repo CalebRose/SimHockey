@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"log"
 	"strconv"
 
 	"github.com/CalebRose/SimHockey/dbprovider"
@@ -251,6 +252,11 @@ func UpdateStandings(ts structs.Timestamp, gameDay string) structs.Timestamp {
 
 			repository.SaveCollegeStandingsRecord(homeStandings, db)
 			repository.SaveCollegeStandingsRecord(awayStandings, db)
+			achievementGame := game
+			if achievementGame.LeagueID == 0 && homeStandings.LeagueID == 1 && awayStandings.LeagueID == 1 {
+				achievementGame.LeagueID = 1
+			}
+			rewardCollegeGameAchievements(achievementGame, ts.Season)
 
 			if game.SeriesID > 0 {
 				seriesID := strconv.Itoa(int(game.SeriesID))
@@ -697,6 +703,17 @@ func UpdateStandings(ts structs.Timestamp, gameDay string) structs.Timestamp {
 				}
 
 				repository.SavePlayoffSeriesRecord(series, db)
+				if series.IsTheFinals && !series.IsInternational && series.SeriesComplete {
+					championID := series.AwayTeamID
+					if series.HomeTeamSeriesWin {
+						championID = series.HomeTeamID
+					}
+					if champion, ok := proTeamMap[championID]; ok {
+						rewardProfessionalChampionship(champion, ts.SeasonID, ts.Season)
+					} else {
+						log.Printf("achievement: professional champion team %d not found", championID)
+					}
+				}
 
 			}
 		}
