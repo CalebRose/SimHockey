@@ -1054,5 +1054,85 @@
     "description": "Started Matt Howard at QB for a game.",
     "seasonal": false,
     "oneTime": true
+  },
+  {
+    "id": 133,
+    "title": "Bracket Breaker",
+    "league": "SimCBB",
+    "description": "Win a playoff game as either a 15 or 16 seed.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 134,
+    "title": "Cinderella Story",
+    "league": "SimCBB",
+    "description": "Make it to the Sweet 16 as a 12 seed or higher team, AND as a mid-major.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 135,
+    "title": "What's the matter, Colonel Sanders?",
+    "league": "SimCBB",
+    "description": "Beat Kentucky on their home court.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 136,
+    "title": "It's pronounced, Luh-vil",
+    "league": "SimCBB",
+    "description": "Beat Louisville on their home court.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 137,
+    "title": "Trojan War",
+    "league": "SimCBB",
+    "description": "Beat USC on their home court.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 138,
+    "title": "Traveling Foul",
+    "league": "SimCBB",
+    "description": "As a Southseas Conference Team, play a home game against a team from the Northeast",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 139,
+    "title": "Future Big Ten conference matchup",
+    "league": "SimCBB",
+    "description": "As the University of Guam, play against Rutgers at home or on the road.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 140,
+    "title": "Beat the Inventors!",
+    "league": "SimCBB",
+    "description": "Beat Kansas on their home court.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 141,
+    "title": "Chapel Hell",
+    "league": "SimCBB",
+    "description": "Beat UNC on their home court.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 142,
+    "title": "Duked Nukem",
+    "league": "SimCBB",
+    "description": "Beat Duke on their home court.",
+    "seasonal": false,
+    "oneTime": true
   }
 ]
