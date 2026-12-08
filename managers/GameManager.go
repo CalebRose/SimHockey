@@ -808,6 +808,10 @@ func PrepareCollegeTournamentGamesFormat(db *gorm.DB, ts structs.Timestamp) {
 
 		sort.Slice(conferenceMap[cid], func(i, j int) bool {
 			if conferenceMap[cid][i].Points == conferenceMap[cid][j].Points {
+				if conferenceMap[cid][i].GoalsFor == conferenceMap[cid][j].GoalsFor &&
+					conferenceMap[cid][i].IsRegularConferenceChampion != conferenceMap[cid][j].IsRegularConferenceChampion {
+					return conferenceMap[cid][i].IsRegularConferenceChampion
+				}
 				return conferenceMap[cid][i].GoalsFor > conferenceMap[cid][j].GoalsFor
 			}
 			return conferenceMap[cid][i].Points > conferenceMap[cid][j].Points
@@ -913,6 +917,7 @@ func PrepareCHLPostSeasonGamesFormat(db *gorm.DB, ts structs.Timestamp) {
 	seasonID := ts.SeasonID
 	baseID := repository.FindLatestCHLGameID() + 1
 	collegeTeams := repository.FindAllCollegeTeams(repository.TeamClauses{LeagueID: "1"})
+	teamMap := MakeCollegeTeamMap(collegeTeams)
 	collegeStandings := repository.FindAllCollegeStandings(repository.StandingsQuery{SeasonID: strconv.Itoa(int(seasonID)), LeagueID: "1"})
 	stMap := MakeCollegeStandingsMap(collegeStandings)
 	pool := []*structs.CollegeStandings{}
@@ -997,6 +1002,17 @@ func PrepareCHLPostSeasonGamesFormat(db *gorm.DB, ts structs.Timestamp) {
 		g := mk(baseID+uint(i), fmt.Sprintf("%d SimCHL Round of 16", ts.Season), 20)
 		g.HomeTeamID, g.HomeTeam, g.HomeTeamRank = a.TeamID, a.TeamName, a.Rank
 		g.AwayTeamID, g.AwayTeam, g.AwayTeamRank = b.TeamID, b.TeamName, b.Rank
+		for _, participant := range []struct {
+			teamID uint
+			coach  *string
+		}{{a.TeamID, &g.HomeTeamCoach}, {b.TeamID, &g.AwayTeamCoach}} {
+			team := teamMap[participant.teamID]
+			if team.IsUserCoached && humanAchievementUsername(team.Coach) != "" {
+				*participant.coach = team.Coach
+			} else {
+				*participant.coach = "AI"
+			}
+		}
 		g.ArenaID = arena.ID
 		g.Arena = arena.Name
 		g.City = arena.City

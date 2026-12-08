@@ -3,6 +3,7 @@ package managers
 import (
 	"context"
 	"fmt"
+	"log"
 	"sort"
 	"strconv"
 	"sync"
@@ -495,6 +496,13 @@ func SignFreeAgent(offer structs.FreeAgencyOffer, FreeAgent structs.Professional
 	}
 	FreeAgent.SignPlayer(uint(proTeam.ID), proTeam.Abbreviation, ts.Week > 18, offer.ToAffiliate)
 	repository.SaveProPlayerRecord(FreeAgent, db)
+	if proTeam.ID == 0 {
+		log.Printf("achievement: signing team %d not found", offer.TeamID)
+	} else if proTeam.LeagueID == 1 {
+		rewardExpensiveContract(proTeam, ts.SeasonID, offer.ContractLength, [5]float32{
+			offer.Y1BaseSalary, offer.Y2BaseSalary, offer.Y3BaseSalary, offer.Y4BaseSalary, offer.Y5BaseSalary,
+		})
+	}
 
 	// News Log
 	message := messageStart + FreeAgent.Position + " " + FreeAgent.FirstName + " " + FreeAgent.LastName + " has signed with the " + proTeam.TeamName + " with a contract worth approximately $" + strconv.Itoa(int(value)) + " Million Dollars."
@@ -564,6 +572,13 @@ func SyncExtensionOffers() {
 					repository.SaveProTeamRecord(db, team)
 				}
 				repository.SaveExtensionRecord(e, db)
+				if e.IsAccepted && offeringTeam.ID != 0 && offeringTeam.LeagueID == 1 {
+					rewardExpensiveContract(offeringTeam, ts.SeasonID, e.ContractLength, [5]float32{
+						e.Y1BaseSalary, e.Y2BaseSalary, e.Y3BaseSalary, e.Y4BaseSalary, e.Y5BaseSalary,
+					})
+				} else if e.IsAccepted && offeringTeam.ID == 0 {
+					log.Printf("achievement: extension team %d not found", e.TeamID)
+				}
 
 			}
 		}

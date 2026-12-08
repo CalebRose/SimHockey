@@ -336,3 +336,25 @@ type LiveGameRecord struct {
 	State           string    `firestore:"State"`
 	Country         string    `firestore:"Country"`
 }
+
+type Achievement struct {
+	ID                string    `firestore:"id" json:"id"`
+	UserID            string    `firestore:"userId" json:"userId"`
+	CreatedAt         time.Time `firestore:"createdAt" json:"createdAt"`
+	Title             string    `firestore:"title" json:"title"`
+	League            string    `firestore:"league" json:"league"`
+	TeamID            int64     `firestore:"teamId" json:"teamId"`
+	SeasonID          int64     `firestore:"seasonId" json:"seasonId"`
+	Description       string    `firestore:"description" json:"description"`
+	AchievementTypeID int64     `firestore:"achievementTypeID" json:"achievementTypeID"`
+	OneTime           bool      `firestore:"oneTime" json:"oneTime"`
+}
+
+type AchievementType struct {
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	League      string `json:"league"`
+	Description string `json:"description"`
+	Seasonal    bool   `json:"seasonal"`
+	OneTime     bool   `json:"oneTime"`
+}

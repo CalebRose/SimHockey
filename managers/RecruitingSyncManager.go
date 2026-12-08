@@ -12,6 +12,7 @@ import (
 
 	"github.com/CalebRose/SimHockey/dbprovider"
 	"github.com/CalebRose/SimHockey/firebase"
+	fb "github.com/CalebRose/SimHockey/firebase"
 	fbsvc "github.com/CalebRose/SimHockey/firebase"
 	"github.com/CalebRose/SimHockey/repository"
 	"github.com/CalebRose/SimHockey/structs"
@@ -21,6 +22,7 @@ import (
 func SyncCollegeRecruiting() {
 	db := dbprovider.GetInstance().GetDB()
 	ts := GetTimestamp()
+	ctx := context.Background()
 
 	if ts.IsRecruitingLocked {
 		return
@@ -44,7 +46,7 @@ func SyncCollegeRecruiting() {
 	teamProfileMap := MakeTeamProfileMap(teamProfiles)
 	teamPointsMap := getTeamPointsMap()
 	teamMap := GetCollegeTeamMap()
-
+	pendingAwards := []PendingAchievement{}
 	logs := []structs.NewsLog{}
 	pointAllocations := []structs.RecruitPointAllocation{}
 	signingLabels := []string{}
@@ -139,7 +141,6 @@ func SyncCollegeRecruiting() {
 
 						// Firebase: notify the coach of the winning team
 						if recruitTeamProfile.IsUserTeam && recruitTeamProfile.Recruiter != "" {
-							ctx := context.Background()
 							uids := fbsvc.ResolveUIDsByUsernames(ctx, []string{recruitTeamProfile.Recruiter})
 							if len(uids) > 0 {
 								eventKey := fbsvc.BuildSourceEventKey("recruit_signed", "chl", strconv.Itoa(int(r.ID)))
@@ -154,6 +155,18 @@ func SyncCollegeRecruiting() {
 									SourceEventKey: eventKey,
 								})
 							}
+							if r.Stars == 5 {
+								pAchievement := PendingAchievement{
+									username: recruitTeamProfile.Recruiter,
+									award: fb.AchievementAward{
+										AchievementTypeID: 117,
+										TeamID:            int64(recruitTeamProfile.TeamID),
+										SeasonID:          int64(ts.SeasonID),
+									},
+								}
+								pendingAwards = append(pendingAwards, pAchievement)
+							}
+
 						}
 
 						for i := 0; i < len(recruitProfiles); i++ {
@@ -204,8 +217,8 @@ func SyncCollegeRecruiting() {
 
 	for _, report := range firebase.MissedRecruitingReports(teamProfiles, ts) {
 		id := fmt.Sprintf("missed-recruiting-chl-%d-%d-%d", report.TeamID, report.WeekID, report.Phase)
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		err := fbsvc.CreateAdminReport(ctx, id, report)
+		ctxTimeout, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := fbsvc.CreateAdminReport(ctxTimeout, id, report)
 		cancel()
 		if err != nil {
 			log.Printf("RecruitingSyncManager: failed to create missed recruiting report for team %d: %v", report.TeamID, err)
@@ -218,6 +231,13 @@ func SyncCollegeRecruiting() {
 
 	if ts.IsRecruitingLocked {
 		ts.ToggleLockRecruiting()
+	}
+
+	achievementCtx, cancelAchievements := context.WithTimeout(ctx, 30*time.Second)
+	err := AwardPendingAchievements(achievementCtx, pendingAwards, make(map[string]string))
+	cancelAchievements()
+	if err != nil {
+		log.Printf("RecruitingSyncManager: failed to award achievements: %v", err)
 	}
 
 	repository.SaveTimestamp(ts, db)

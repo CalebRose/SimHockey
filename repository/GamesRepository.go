@@ -98,12 +98,14 @@ func FindProfessionalGamesByCurrentMatchup(weekID, seasonID, gameDay string, isP
 }
 
 type GamesClauses struct {
-	SeasonID      string
-	WeekID        string
-	TeamID        string
-	IsPreseason   bool
-	Timeslot      string
-	GameCompleted string
+	SeasonID           string
+	LessThanSeasonID   string
+	WeekID             string
+	TeamID             string
+	IsPreseason        bool
+	Timeslot           string
+	GameCompleted      string
+	ChronologicalOrder bool
 }
 
 func FindCollegeGames(clauses GamesClauses) []structs.CollegeGame {
@@ -122,6 +124,9 @@ func FindCollegeGamesWithError(clauses GamesClauses) ([]structs.CollegeGame, err
 	query := db.Model(&games)
 	if len(clauses.SeasonID) > 0 {
 		query = query.Where("season_id = ?", clauses.SeasonID)
+	}
+	if len(clauses.LessThanSeasonID) > 0 {
+		query = query.Where("season_id < ?", clauses.LessThanSeasonID)
 	}
 	if len(clauses.TeamID) > 0 {
 		query = query.Where("home_team_id = ? OR away_team_id = ?", clauses.TeamID, clauses.TeamID)
@@ -143,7 +148,10 @@ func FindCollegeGamesWithError(clauses GamesClauses) ([]structs.CollegeGame, err
 		query = query.Where("is_preseason = ?", clauses.IsPreseason)
 	}
 
-	if err := query.Order("week_id asc").Find(&games).Error; err != nil {
+	if clauses.ChronologicalOrder {
+		query = query.Order("season_id asc, week_id asc, game_day asc")
+	}
+	if err := query.Find(&games).Error; err != nil {
 		return nil, err
 	}
 
@@ -166,6 +174,9 @@ func FindProfessionalGamesWithError(clauses GamesClauses) ([]structs.Professiona
 	if len(clauses.SeasonID) > 0 {
 		query = query.Where("season_id = ?", clauses.SeasonID)
 	}
+	if len(clauses.LessThanSeasonID) > 0 {
+		query = query.Where("season_id < ?", clauses.LessThanSeasonID)
+	}
 	if len(clauses.TeamID) > 0 {
 		query = query.Where("home_team_id = ? OR away_team_id = ?", clauses.TeamID, clauses.TeamID)
 	}
@@ -185,7 +196,10 @@ func FindProfessionalGamesWithError(clauses GamesClauses) ([]structs.Professiona
 		query = query.Where("is_preseason = ?", clauses.IsPreseason)
 	}
 
-	if err := query.Order("week_id asc").Find(&games).Error; err != nil {
+	if clauses.ChronologicalOrder {
+		query = query.Order("season_id asc, week_id asc, game_day asc")
+	}
+	if err := query.Find(&games).Error; err != nil {
 		return nil, err
 	}
 	return games, nil

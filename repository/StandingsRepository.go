@@ -10,10 +10,11 @@ import (
 )
 
 type StandingsQuery struct {
-	SeasonID     string
-	ConferenceID string
-	TeamID       string
-	LeagueID     string
+	SeasonID         string
+	ConferenceID     string
+	TeamID           string
+	LeagueID         string
+	LessThanSeasonID string
 }
 
 func FindAllCollegeStandings(clauses StandingsQuery) []structs.CollegeStandings {
@@ -30,6 +31,9 @@ func FindAllCollegeStandings(clauses StandingsQuery) []structs.CollegeStandings 
 	}
 	if len(clauses.SeasonID) > 0 {
 		query = query.Where("season_id = ?", clauses.SeasonID)
+	}
+	if len(clauses.LessThanSeasonID) > 0 {
+		query = query.Where("season_id < ?", clauses.LessThanSeasonID)
 	}
 	if len(clauses.LeagueID) > 0 {
 		query = query.Where("league_id = ?", clauses.LeagueID)

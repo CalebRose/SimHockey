@@ -11,6 +11,7 @@ type CollegeStandings struct {
 	gorm.Model
 	BaseStandings
 	Rank                           uint
+	IsRegularConferenceChampion    bool
 	IsConferenceTournamentChampion bool
 	IsPostSeasonQualified          bool
 	IsQuarterfinals                bool

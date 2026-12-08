@@ -104,22 +104,6 @@ func CreateArenaRecordsBatch(db *gorm.DB, teams []structs.Arena, batchSize int) 
 	return nil
 }
 
-func CreateCollegePollRecord(db *gorm.DB, poll structs.CollegePollOfficial) error {
-	if err := db.Create(&poll).Error; err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func CreateCollegePollSubmissionRecord(db *gorm.DB, poll structs.CollegePollSubmission) error {
-	if err := db.Create(&poll).Error; err != nil {
-		return err
-	}
-
-	return nil
-}
-
 func CreateDraftablePlayerRecordsBatch(db *gorm.DB, players []structs.DraftablePlayer, batchSize int) error {
 	total := len(players)
 	for i := 0; i < total; i += batchSize {

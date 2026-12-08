@@ -2,6 +2,7 @@ package managers
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 
 	"github.com/CalebRose/SimHockey/dbprovider"
@@ -27,6 +28,16 @@ func ShowGames() {
 	RecoverPlayers()
 	if ts.Week == 17 && gameDay == "B" {
 		// If Week is 17, generate CHL conference tournament structure once the final games are complete
+		if err := awardCompletedCollegeSeasonAchievements(db, ts.SeasonID); err != nil {
+			log.Printf("achievement: college season achievements: %v", err)
+		}
+		champions, err := BackfillRegularConferenceChampions(db, ts.SeasonID)
+		if err == nil {
+			err = awardRegularConferenceChampions(db, champions)
+		}
+		if err != nil {
+			log.Printf("achievement: regular-season conference champions: %v", err)
+		}
 		PrepareCollegeTournamentGamesFormat(db, ts)
 		GenerateCollegeTournamentQuarterfinalsGames(db, ts)
 	}

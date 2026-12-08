@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"log"
 	"math"
 	"sort"
 	"strconv"
@@ -16,6 +17,9 @@ func HandlePostSeasonMigration() {
 	ts := GetTimestamp()
 	if ts.Week < 22 || !ts.CollegeSeasonOver || !ts.NHLSeasonOver {
 		return
+	}
+	if err := HandlePostSeasonAchievements(ts); err != nil {
+		log.Printf("achievement: postseason season %d: %v", ts.SeasonID, err)
 	}
 	HandleRecruitingTables()
 	HandleTransferPortalTables()
@@ -235,6 +239,7 @@ func GenerateStandingsForNewSeason(ts structs.Timestamp) structs.Timestamp {
 			BaseStandings: structs.BaseStandings{
 				TeamID:       team.ID,
 				TeamName:     team.TeamName,
+				Coach:        team.Coach,
 				SeasonID:     ts.SeasonID,
 				Season:       ts.Season,
 				LeagueID:     uint(team.LeagueID),
@@ -246,13 +251,18 @@ func GenerateStandingsForNewSeason(ts structs.Timestamp) structs.Timestamp {
 	}
 
 	for _, team := range proTeams {
+		coach := humanAchievementUsername(team.Coach)
+		if coach == "" {
+			coach = humanAchievementUsername(team.Owner)
+		}
 		standings := structs.ProfessionalStandings{
 			BaseStandings: structs.BaseStandings{
 				TeamID:       team.ID,
 				TeamName:     team.TeamName,
+				Coach:        coach,
 				SeasonID:     ts.SeasonID,
 				Season:       ts.Season,
-				LeagueID:     1,
+				LeagueID:     uint(team.LeagueID),
 				ConferenceID: uint(team.ConferenceID),
 			},
 			DivisionID: uint(team.DivisionID),

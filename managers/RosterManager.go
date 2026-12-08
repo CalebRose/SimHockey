@@ -1,10 +1,14 @@
 package managers
 
 import (
+	"context"
+	"log"
 	"strconv"
+	"time"
 
 	"github.com/CalebRose/SimHockey/dbprovider"
 	"github.com/CalebRose/SimHockey/repository"
+	"github.com/CalebRose/SimHockey/structs"
 )
 
 func CutCHLPlayer(playerId string) {
@@ -67,8 +71,10 @@ func CutProPlayer(playerId string) {
 	capsheetMap := GetProCapsheetMap()
 	capsheet := capsheetMap[uint(player.TeamID)]
 	ts := GetTimestamp()
+	originalPlayer, originalContract := player, contract
 
-	if player.Year < 4 && !ts.IsOffSeason && !player.IsAffiliatePlayer {
+	isWaiver := player.Year < 4 && !ts.IsOffSeason && !player.IsAffiliatePlayer
+	if isWaiver {
 		player.WaivePlayer()
 	} else {
 		player.ToggleIsFreeAgent()
@@ -79,6 +85,31 @@ func CutProPlayer(playerId string) {
 	repository.SaveProContractRecord(contract, db)
 	repository.SaveProPlayerRecord(player, db)
 	repository.SaveProCapsheetRecord(capsheet, db)
+
+	if qualifiesForExpensiveCut(originalPlayer, originalContract, isWaiver) {
+		var team structs.ProfessionalTeam
+		if err := db.First(&team, uint(originalPlayer.TeamID)).Error; err != nil {
+			log.Printf("achievement: cut player %d team %d: %v", originalPlayer.ID, originalPlayer.TeamID, err)
+			return
+		}
+		if team.LeagueID != 1 {
+			return
+		}
+		awards := professionalStaffAchievements(team, ts.SeasonID, 130, nil)
+		if len(awards) > 0 {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if err := AwardPendingAchievements(ctx, awards, make(map[string]string)); err != nil {
+				log.Printf("achievement: cut player %d team %d: %v", originalPlayer.ID, team.ID, err)
+			}
+		}
+	}
+}
+
+func qualifiesForExpensiveCut(player structs.ProfessionalPlayer, contract structs.ProContract, isWaiver bool) bool {
+	return !isWaiver && player.ID != 0 && player.TeamID != 0 && contract.ID != 0 &&
+		contract.IsActive && !contract.IsCut && contract.PlayerID == player.ID &&
+		contract.TeamID == uint(player.TeamID) && contract.Y1BaseSalary >= 10
 }
 
 func SendPHLPlayerToAffiliate(playerId string) {
