@@ -110,11 +110,15 @@ func (t *Timestamp) MoveUpFreeAgencyRound() {
 func (t *Timestamp) CheckPreseasonStatus() {
 	switch t.Phase {
 	case 13:
+		t.IsOffSeason = false
+		t.IsDraftTime = false
 		t.IsPreseason = true
 		t.Week = 1
 		t.WeekID = util.GetWeekID(t.SeasonID, uint(t.Week))
 	case 14:
+		t.IsOffSeason = false
 		t.IsPreseason = false
+		t.PreseasonPhase = 0
 		t.Week = 1
 		t.WeekID = util.GetWeekID(t.SeasonID, uint(t.Week))
 	}
@@ -307,7 +311,7 @@ func (ts *Timestamp) CanRefillCHLRosters() bool {
 }
 
 func (ts *Timestamp) CanRunRecruiting() bool {
-	return (!ts.CollegeSeasonOver && !ts.IsPreseason && !ts.IsOffSeason) || (ts.Phase > 12 && ts.Phase < 33)
+	return (!ts.CollegeSeasonOver && !ts.IsPreseason && !ts.IsOffSeason) || (ts.Phase > 13 && ts.Phase < 33)
 }
 
 func (ts *Timestamp) CanSyncCollegePromises() bool {
@@ -327,7 +331,7 @@ func (ts *Timestamp) CanRunAIFunctionsForTransferPortal() bool {
 }
 
 func (ts *Timestamp) CanRunAIFunctionsForCollegeRecruiting() bool {
-	return (!ts.IsOffSeason && !ts.CollegeSeasonOver && !ts.IsPreseason) || (ts.Phase > 12 && ts.Phase < 34)
+	return (!ts.IsOffSeason && !ts.CollegeSeasonOver && !ts.IsPreseason) || (ts.Phase > 13 && ts.Phase < 34)
 }
 
 func (ts *Timestamp) IsCollegeSeasonActive() bool {
