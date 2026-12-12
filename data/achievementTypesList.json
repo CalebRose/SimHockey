@@ -1363,7 +1363,7 @@
     "id": 171,
     "title": "DSA Award",
     "league": "SimCFB",
-    "description": "Play in a playoff game with a Scramber QB playing QB snaps",
+    "description": "Play in a playoff game with a Scrambler QB playing QB snaps",
     "seasonal": false,
     "oneTime": true
   },
@@ -2156,6 +2156,366 @@
     "title": "...and beyond",
     "league": "SimCFB",
     "description": "Win at least 101 games in a row (can be across seasons). There's no more after this one. Go outside.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 271,
+    "title": "At least they're not Detroit",
+    "league": "SimNFL",
+    "description": "Beat the Cleveland Browns in their home stadium.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 272,
+    "title": "Fib Ur",
+    "league": "SimNFL",
+    "description": "Beat the Detroit Lions in their home stadium.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 273,
+    "title": "Go Army!",
+    "league": "SimNFL",
+    "description": "Beat the Army Black Knights in their home stadium.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 274,
+    "title": "Beat Navy!",
+    "league": "SimNFL",
+    "description": "Beat the Navy Midshipmen in their home stadium.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 275,
+    "title": "First Day on Campus!",
+    "league": "SimCFB",
+    "description": "Gain access to your first College Football team.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 276,
+    "title": "First Win in the Books!",
+    "league": "SimCFB",
+    "description": "Win your first college football game.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 277,
+    "title": "X's and O's",
+    "league": "SimCFB",
+    "description": "Saved your gameplan for the first time.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 278,
+    "title": "Signed!",
+    "league": "SimCFB",
+    "description": "Signed your first recruit.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 279,
+    "title": "First Day of School!",
+    "league": "SimCBB",
+    "description": "Gain access to your first College Basketball team.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 280,
+    "title": "First Win in the Books!",
+    "league": "SimCBB",
+    "description": "Win your first college basketball game.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 281,
+    "title": "X's and O's",
+    "league": "SimCBB",
+    "description": "Saved your gameplan for the first time.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 282,
+    "title": "Signed!",
+    "league": "SimCBB",
+    "description": "Signed your first recruit.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 283,
+    "title": "First Day on the Ice!",
+    "league": "SimCHL",
+    "description": "Gain access to your first College Hockey team.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 284,
+    "title": "First Win in the Books!",
+    "league": "SimCHL",
+    "description": "Win your first college hockey game.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 285,
+    "title": "X's and O's",
+    "league": "SimCHL",
+    "description": "Saved your gameplan for the first time.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 286,
+    "title": "Signed!",
+    "league": "SimCHL",
+    "description": "Signed your first recruit.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 287,
+    "title": "Can't Keep 'Em All",
+    "league": "SimCFB",
+    "description": "Lose a blue chip player (4 or 5 star) to the transfer portal.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 288,
+    "title": "Snake-Oil Salesman",
+    "league": "SimCFB",
+    "description": "Have a portal reputation under 25 points.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 289,
+    "title": "Oathkeeper",
+    "league": "SimCFB",
+    "description": "Have a portal reputation over 110 points.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 290,
+    "title": "Sloppy Seconds",
+    "league": "SimCFB",
+    "description": "Sign a player in the transfer portal.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 291,
+    "title": "Can't Keep 'Em All",
+    "league": "SimCBB",
+    "description": "Lose a blue chip player (4 or 5 star) to the transfer portal.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 292,
+    "title": "Snake-Oil Salesman",
+    "league": "SimCBB",
+    "description": "Have a portal reputation under 25 points.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 293,
+    "title": "Oathkeeper",
+    "league": "SimCBB",
+    "description": "Have a portal reputation over 110 points.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 294,
+    "title": "Sloppy Seconds",
+    "league": "SimCBB",
+    "description": "Sign a player in the transfer portal.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 295,
+    "title": "Don't Cry Because It's Over, Cry Because It Happened",
+    "league": "SimCFB",
+    "description": "Have a player declare early for the SimNFL",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 296,
+    "title": "One-And-Done",
+    "league": "SimCBB",
+    "description": "Have a player declare early for the SimNBA",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 297,
+    "title": "They Have Been Summoned.",
+    "league": "SimCHL",
+    "description": "Have a player called up to the SimPHL",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 298,
+    "title": "Can't Keep 'Em All",
+    "league": "SimCHL",
+    "description": "Lose a blue chip player (4 or 5 star) to the transfer portal.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 299,
+    "title": "Snake-Oil Salesman",
+    "league": "SimCHL",
+    "description": "Have a portal reputation under 25 points.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 300,
+    "title": "Oathkeeper",
+    "league": "SimCHL",
+    "description": "Have a portal reputation over 110 points.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 301,
+    "title": "Sloppy Seconds",
+    "league": "SimCHL",
+    "description": "Sign a player in the transfer portal.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 302,
+    "title": "Cougartown",
+    "league": "SimCFB",
+    "description": "Beat Washington State, Houston, and BYU in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 303,
+    "title": "Nine Lives",
+    "league": "SimCFB",
+    "description": "Beat Arizona, Kansas State, and Kentucky in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 304,
+    "title": "Tiger by the Toe",
+    "league": "SimCFB",
+    "description": "Beat LSU, Auburn, and Missouri in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 305,
+    "title": "Every Dog Has Its Day",
+    "league": "SimCFB",
+    "description": "Beat Georgia, Mississippi State, Louisiana Tech, and Fresno State in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 306,
+    "title": "Broken Compass",
+    "league": "SimCFB",
+    "description": "Beat Western Michigan, Eastern Michigan, and Central Michigan in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 307,
+    "title": "Four Corners",
+    "league": "SimCFB",
+    "description": "Beat Utah, Arizona, Arizona State, and Colorado in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 308,
+    "title": "True Four Corners",
+    "league": "SimCFB",
+    "description": "Beat Utah, Arizona, New Mexico, and Colorado in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 309,
+    "title": "Golden State",
+    "league": "SimCFB",
+    "description": "Beat California, Stanford, UCLA, and USC in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 310,
+    "title": "Twin Peaks",
+    "league": "SimCFB",
+    "description": "Beat Oregon, Oregon State, Washington, and Washington State in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 311,
+    "title": "Florida, Man",
+    "league": "SimCFB",
+    "description": "Beat Florida, Florida State, and Miami in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 312,
+    "title": "Tobacco Road",
+    "league": "SimCFB",
+    "description": "Beat North Carolina, Duke, NC State, and Wake Forest in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 313,
+    "title": "The Fannings",
+    "league": "SimCFB",
+    "description": "Beat North Dakota, South Dakota, and South Dakota State in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 314,
+    "title": "Cajun Country",
+    "league": "SimCFB",
+    "description": "Beat Louisiana, Louisiana Tech, and UL Monroe in a single season.",
+    "seasonal": false,
+    "oneTime": true
+  },
+  {
+    "id": 315,
+    "title": "Hurricane Alley",
+    "league": "SimCFB",
+    "description": "Beat Tulsa in their home stadium.",
     "seasonal": false,
     "oneTime": true
   }
