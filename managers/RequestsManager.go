@@ -1,6 +1,8 @@
 package managers
 
 import (
+	"context"
+	"log"
 	"sort"
 	"strconv"
 	"sync"
@@ -179,6 +181,11 @@ func ApproveCHLTeamRequest(request structs.CollegeTeamRequest) structs.CollegeTe
 
 	recruitingProfile.AssignRecruiter(req.Username)
 	recruitingProfile.DeactivateAI()
+
+	ctx := context.Background()
+	if err := RewardAchievement(ctx, req.Username, 283); err != nil {
+		log.Printf("RequestsManager: failed to award new coach achievement: %v", err)
+	}
 
 	repository.SaveTeamProfileRecord(db, recruitingProfile)
 

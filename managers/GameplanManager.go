@@ -186,6 +186,13 @@ func SaveCHLLineup(dto structs.UpdateLineupsDTO) structs.UpdateLineupsDTO {
 	incomingSOLineup := dto.CHLShootoutLineup
 	incomingPlayers := dto.CollegePlayers
 	teamID := strconv.Itoa(int(dto.CHLTeamID))
+
+	team := repository.FindCollegeTeamRecord(teamID)
+	ctx := context.Background()
+	if err := RewardAchievement(ctx, team.Coach, 285); err != nil {
+		log.Printf("RequestsManager: failed to award new coach achievement: %v", err)
+	}
+
 	// Make map of each lineup?
 	chlLineupMap := MakeIndCollegeLineupMap(incomingLineups)
 	// Make map of each updated CHL player
