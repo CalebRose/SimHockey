@@ -72,7 +72,7 @@ func handleRequests() http.Handler {
 
 	// Admin
 	apiRouter.HandleFunc("/admin/generate/ts/models/", controllers.CreateTSModelsFile).Methods("GET")
-	apiRouter.HandleFunc("/admin/test/engine/", controllers.TestEngine).Methods("GET")
+	// apiRouter.HandleFunc("/admin/test/engine/", controllers.TestEngine).Methods("GET")
 	apiRouter.HandleFunc("/admin/timestamp/", controllers.GetCurrentTimestamp).Methods("GET")
 	// apiRouter.HandleFunc("/admin/ai/generate/college/lineups/", controllers.RunAICollegeLineups).Methods("GET")
 	// apiRouter.HandleFunc("/admin/ai/generate/gameplans/", controllers.CreateGameplans).Methods("GET")

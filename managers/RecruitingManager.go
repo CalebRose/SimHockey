@@ -188,6 +188,10 @@ func SendScholarshipToRecruit(dto structs.UpdateRecruitProfileDto) (structs.Recr
 		teamProfile.SubtractScholarshipsAvailable()
 		crootProfile.ToggleScholarship(true, false)
 	} else {
+		ctx := context.Background()
+		if err := RewardAchievement(ctx, teamProfile.Recruiter, 107); err != nil {
+			log.Printf("RecruitingManager: failed to award scholarship revocation achievement: %v", err)
+		}
 		teamProfile.ReallocateScholarship()
 		crootProfile.ToggleScholarship(false, true)
 	}
