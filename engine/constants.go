@@ -121,8 +121,8 @@ const (
 //	ProBaseShot     float64 = 16   // Original == 15.75 // 15.9 // 16 // 17.55
 const (
 	ShotAccuracyReq       float64 = 8
-	CollegeBaseShot       float64 = 16.5
-	ProBaseShot           float64 = 16.95
+	CollegeBaseShot       float64 = 16.75
+	ProBaseShot           float64 = 17.2
 	BasePassBonusModifier int     = 10
 )
 
