@@ -17,7 +17,7 @@ func SaveCHLLineups(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, line := range req.CHLLineups {
-		if line.LineType == 3 && (line.GoalieCounterPreference > 100) {
+		if (line.LineType == 3 && line.GoalieCounterPreference > 100) || (line.LineType != 3 && line.GoalieCounterPreference != 0) {
 			http.Error(w, "goalie counter preference must be 0-100 on a goalie lineup", http.StatusBadRequest)
 			return
 		}
@@ -36,7 +36,7 @@ func SavePHLLineups(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, line := range req.PHLLineups {
-		if line.LineType == 3 && (line.GoalieCounterPreference > 100) {
+		if (line.LineType == 3 && line.GoalieCounterPreference > 100) || (line.LineType != 3 && line.GoalieCounterPreference != 0) {
 			http.Error(w, "goalie counter preference must be 0-100 on a goalie lineup", http.StatusBadRequest)
 			return
 		}

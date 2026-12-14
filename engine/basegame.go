@@ -40,24 +40,29 @@ func runTheGame(game structs.GameDTO, collectShotTelemetry bool) GameState {
 	gs.HomeStrategy.InitializeStamina()
 	gs.AwayStrategy.InitializeStamina()
 
-	// While the game is at 3 periods
+	// Play 3 regulation periods
 	totalPeriods := 3
-	for gs.Period <= uint8(totalPeriods) && !gs.GameComplete {
+	for gs.Period < uint8(totalPeriods) && !gs.GameComplete {
 		playPeriod(&gs)
 	}
 
 	if gs.HomeTeamScore == gs.AwayTeamScore {
-		playOvertime(&gs)
-	}
-	if gs.HomeTeamScore != gs.AwayTeamScore && gs.IsOvertime {
-		gs.CalculateWinner()
+		if gs.IsPlayoffGame {
+			// Playoff games play unlimited 20-minute sudden-death overtime periods (never shootout)
+			for gs.HomeTeamScore == gs.AwayTeamScore {
+				playOvertime(&gs)
+			}
+		} else {
+			playOvertime(&gs)
+			if gs.HomeTeamScore == gs.AwayTeamScore {
+				gs.IsOvertimeShootout = true
+				gs.SyncClutchState()
+				HandleOvertimeShootout(&gs)
+			}
+		}
 	}
 
-	if gs.HomeTeamScore == gs.AwayTeamScore && gs.IsOvertime {
-		gs.IsOvertimeShootout = true
-		HandleOvertimeShootout(&gs)
-		gs.CalculateWinner()
-	}
+	gs.CalculateWinner()
 
 	logGameResults(gs)
 	return gs
@@ -91,6 +96,10 @@ func playOvertime(gs *GameState) {
 			gs.CalculateWinner()
 			break
 		}
+	}
+	if gs.HomeTeamScore == gs.AwayTeamScore {
+		gs.SetNewZone(NeutralZone)
+		gs.SetFaceoffOnCenterIce(true)
 	}
 }
 
@@ -161,6 +170,11 @@ func generateGameState(game structs.GameDTO) GameState {
 
 func loadGamePlaybook(isCollegeGame, isHome bool, pb structs.PlayBookDTO, seasonID uint, gameDay string, hra float64) GamePlaybook {
 	gameRoster := LoadGameRoster(isCollegeGame, pb.CollegeRoster, pb.ProfessionalRoster, seasonID, gameDay, isHome, hra)
+	offSys := structs.OffensiveSystemType(pb.Gameplan.OffensiveSystem)
+	defSys := structs.DefensiveSystemType(pb.Gameplan.DefensiveSystem)
+	for _, p := range gameRoster {
+		ApplySystemAttributeModifiers(p, offSys, defSys)
+	}
 	rosterMap := getGameRosterMap(gameRoster)
 	forwardLines, defenderLines, goalieLines, activeIDs := LoadAllLineStrategies(pb, gameRoster)
 	benchPlayers := LoadBenchPlayers(activeIDs, gameRoster)

@@ -94,14 +94,24 @@ func turnoverPressure(offense, defense structs.ZoneModifiers) int {
 func ApplySystemModifiersToEventWeights(gs *GameState, eventWeights *EventWeights) {
 	zoneModifiers, defenderZoneModifiers := getPossessionZoneModifiers(gs)
 
-	// Apply zone-specific bonuses to event weights
-	eventWeights.ShotWeight += int(zoneModifiers.ShotBonus)
-	eventWeights.PassWeight += int(zoneModifiers.PassBonus) + int(defenderZoneModifiers.PassBonus)
-	eventWeights.AgilityWeight += int(zoneModifiers.AgilityBonus) + int(defenderZoneModifiers.AgilityBonus)
+	// Apply zone-specific bonuses to event weights.
+	// Defensive PassBonus and AgilityBonus restrict opponent passing/skating lanes (subtracted from offense).
+	if eventWeights.ShotWeight > 0 {
+		eventWeights.ShotWeight = max(1, eventWeights.ShotWeight+int(zoneModifiers.ShotBonus))
+	}
+	if eventWeights.PassWeight > 0 {
+		eventWeights.PassWeight = max(1, eventWeights.PassWeight+int(zoneModifiers.PassBonus)-int(defenderZoneModifiers.PassBonus))
+	}
+	if eventWeights.AgilityWeight > 0 {
+		eventWeights.AgilityWeight = max(1, eventWeights.AgilityWeight+int(zoneModifiers.AgilityBonus)-int(defenderZoneModifiers.AgilityBonus))
+	}
 
 	eventWeights.StickCheckWeight = max(1, eventWeights.StickCheckWeight+
 		int(defenderZoneModifiers.StickCheckBonus)+turnoverPressure(zoneModifiers, defenderZoneModifiers))
-	eventWeights.BodyCheckWeight += int(defenderZoneModifiers.BodyCheckBonus)
+	eventWeights.BodyCheckWeight = max(1, eventWeights.BodyCheckWeight+int(defenderZoneModifiers.BodyCheckBonus))
+	eventWeights.TotalWeight = eventWeights.ShotWeight + eventWeights.PassWeight + eventWeights.PassBackWeight +
+		eventWeights.LongPassWeight + eventWeights.AgilityWeight +
+		eventWeights.StickCheckWeight + eventWeights.BodyCheckWeight + 1
 }
 
 // GetSystemPlayerWeight calculates player selection weight based on system preferences
@@ -171,6 +181,7 @@ func ApplySystemAttributeModifiers(player *GamePlayer, offSystem structs.Offensi
 		player.FaceoffMod *= modifier
 		player.HandlingMod *= modifier
 		player.PassMod *= modifier
+		player.OneTimerMod *= modifier
 		player.StickCheckMod *= modifier
 		player.BodyCheckMod *= modifier
 		player.ShotblockingMod *= modifier
@@ -225,107 +236,166 @@ func normalizeDefenseWeights(stickRaw, bodyRaw int) (int, int) {
 	return stick, body
 }
 
+// capOffensiveWeights scales offensive event weights proportionally only when
+// line + individual player modifiers exceed the zone's UI allocation budget,
+// preventing individual +10 sliders from diluting the normalized 30 defense budget.
+func capOffensiveWeights(maxSum int, weights ...*int) {
+	total := 0
+	for _, w := range weights {
+		total += *w
+	}
+	if total <= maxSum || maxSum <= 0 {
+		return
+	}
+	for _, w := range weights {
+		*w = max(1, (*w)*maxSum/total)
+	}
+}
+
+func safeGetLineStrategy(gs *GameState, isHome bool, lineUpType int) (LineStrategy, bool) {
+	pb := gs.GetPlaybook(isHome)
+	switch lineUpType {
+	case 1:
+		if len(pb.Forwards) == 0 || pb.CurrentForwards < 0 || pb.CurrentForwards >= len(pb.Forwards) {
+			return LineStrategy{}, false
+		}
+		return pb.Forwards[pb.CurrentForwards], true
+	case 2:
+		if len(pb.Defenders) == 0 || pb.CurrentDefenders < 0 || pb.CurrentDefenders >= len(pb.Defenders) {
+			return LineStrategy{}, false
+		}
+		return pb.Defenders[pb.CurrentDefenders], true
+	default:
+		if len(pb.Goalies) == 0 || pb.CurrentGoalie < 0 || pb.CurrentGoalie >= len(pb.Goalies) {
+			return LineStrategy{}, false
+		}
+		return pb.Goalies[pb.CurrentGoalie], true
+	}
+}
+
+func selectAttackStrategy(gs *GameState, isHome bool, pc *GamePlayer, hasOffense func(structs.Allocations) bool) LineStrategy {
+	fwd, _ := safeGetLineStrategy(gs, isHome, 1)
+	if pc != nil && pc.Position == Defender {
+		if def, ok := safeGetLineStrategy(gs, isHome, 2); ok && hasOffense(def.Allocations) {
+			return def
+		}
+	}
+	return fwd
+}
+
+// aggregateDefenseCheckWeights combines the defending Defender line, defending Forward line,
+// and on-ice defending skaters' individual StickCheck/BodyCheck allocations before normalizing to 30.
+func aggregateDefenseCheckWeights(gs *GameState, defendingIsHome bool, extract func(structs.Allocations) (int, int)) (int, int) {
+	stickLine, bodyLine := 0, 0
+	if defLine, ok := safeGetLineStrategy(gs, defendingIsHome, 2); ok {
+		s, b := extract(defLine.Allocations)
+		stickLine += s
+		bodyLine += b
+	}
+	if fwdLine, ok := safeGetLineStrategy(gs, defendingIsHome, 1); ok {
+		s, b := extract(fwdLine.Allocations)
+		stickLine += s
+		bodyLine += b
+	}
+
+	defendingTeamID := gs.AwayTeamID
+	if defendingIsHome {
+		defendingTeamID = gs.HomeTeamID
+	}
+	onIce := getFullPlayerListByTeamID(defendingTeamID, gs)
+	if len(onIce) == 0 {
+		return normalizeDefenseWeights(stickLine, bodyLine)
+	}
+	playerStickSum, playerBodySum := 0, 0
+	for _, p := range onIce {
+		if p == nil || p.IsOut {
+			continue
+		}
+		s, b := extract(p.Allocations)
+		playerStickSum += s
+		playerBodySum += b
+	}
+	count := len(onIce)
+	return normalizeDefenseWeights(stickLine*count+playerStickSum, bodyLine*count+playerBodySum)
+}
+
 // CalculateEventWeights computes the base event weights for the current situation
 func CalculateEventWeights(gs *GameState) EventWeights {
 	pc := gs.PuckCarrier
 	isHome := pc.TeamID == uint16(gs.HomeTeamID)
 
-	attackStrategy := gs.GetLineStrategy(isHome, 1)
-	defendStrategy := gs.GetLineStrategy(!isHome, 2)
-
 	weights := EventWeights{}
 
-	// Base weights from your existing system
+	// Base weights from line + individual puck carrier allocations
 	switch gs.PuckLocation {
 	case HomeGoal, AwayGoal:
 		if (gs.PuckLocation == HomeGoal && !isHome) || (gs.PuckLocation == AwayGoal && isHome) {
 			// Offensive goal zone
-			weights.ShotWeight = int(attackStrategy.AGZShot) + int(pc.AGZShot)
-			if weights.ShotWeight < 1 {
-				weights.ShotWeight = 1 // Ensure minimum weight for shot attempts in goal zone
-			}
-			weights.PassWeight = int(attackStrategy.AGZPass) + int(pc.AGZPass)
-			if weights.PassWeight < 1 {
-				weights.PassWeight = 1 // Ensure minimum weight for passes in goal zone
-			}
-			weights.PassBackWeight = int(attackStrategy.AGZPassBack) + int(pc.AGZPassBack)
-			if weights.PassBackWeight < 1 {
-				weights.PassBackWeight = 1 // Ensure minimum weight for pass backs in goal zone
-			}
-			weights.StickCheckWeight, weights.BodyCheckWeight = normalizeDefenseWeights(
-				int(defendStrategy.DGZStickCheck), int(defendStrategy.DGZBodyCheck),
-			)
+			attackStrategy := selectAttackStrategy(gs, isHome, pc, func(a structs.Allocations) bool {
+				return a.AGZShot > 0 || a.AGZPass > 0 || a.AGZPassBack > 0
+			})
+			weights.ShotWeight = max(1, int(attackStrategy.AGZShot)+int(pc.AGZShot))
+			weights.PassWeight = max(1, int(attackStrategy.AGZPass)+int(pc.AGZPass))
+			weights.PassBackWeight = max(1, int(attackStrategy.AGZPassBack)+int(pc.AGZPassBack))
+			capOffensiveWeights(60, &weights.ShotWeight, &weights.PassWeight, &weights.PassBackWeight)
+			weights.StickCheckWeight, weights.BodyCheckWeight = aggregateDefenseCheckWeights(gs, !isHome, func(a structs.Allocations) (int, int) {
+				return int(a.DGZStickCheck), int(a.DGZBodyCheck)
+			})
 		} else {
 			// Defensive goal zone
-			weights.AgilityWeight = int(attackStrategy.DGZAgility) + int(pc.DGZAgility)
-			if weights.AgilityWeight < 1 {
-				weights.AgilityWeight = 1 // Ensure minimum weight for agility in defensive goal zone
-			}
-			weights.PassWeight = int(attackStrategy.DGZPass) + int(pc.DGZPass)
-			if weights.PassWeight < 1 {
-				weights.PassWeight = 1 // Ensure minimum weight for passes in defensive goal zone
-			}
-			weights.LongPassWeight = int(attackStrategy.DGZLongPass) + int(pc.DGZLongPass)
-			if weights.LongPassWeight < 1 {
-				weights.LongPassWeight = 1 // Ensure minimum weight for long passes in defensive goal zone
-			}
-			weights.StickCheckWeight, weights.BodyCheckWeight = normalizeDefenseWeights(
-				int(defendStrategy.AGZStickCheck), int(defendStrategy.AGZBodyCheck),
-			)
+			attackStrategy := selectAttackStrategy(gs, isHome, pc, func(a structs.Allocations) bool {
+				return a.DGZAgility > 0 || a.DGZPass > 0 || a.DGZLongPass > 0
+			})
+			weights.AgilityWeight = max(1, int(attackStrategy.DGZAgility)+int(pc.DGZAgility))
+			weights.PassWeight = max(1, int(attackStrategy.DGZPass)+int(pc.DGZPass))
+			weights.LongPassWeight = max(1, int(attackStrategy.DGZLongPass)+int(pc.DGZLongPass))
+			capOffensiveWeights(45, &weights.AgilityWeight, &weights.PassWeight, &weights.LongPassWeight)
+			weights.StickCheckWeight, weights.BodyCheckWeight = aggregateDefenseCheckWeights(gs, !isHome, func(a structs.Allocations) (int, int) {
+				return int(a.AGZStickCheck), int(a.AGZBodyCheck)
+			})
 		}
 
 	case HomeZone, AwayZone:
 		if (gs.PuckLocation == HomeZone && !isHome) || (gs.PuckLocation == AwayZone && isHome) {
 			// Offensive zone
-			weights.ShotWeight = int(attackStrategy.AZShot) + int(pc.AZShot) + int(gs.Momentum)
-			if weights.ShotWeight < 1 {
-				weights.ShotWeight = 1 // Ensure minimum weight for shot attempts in offensive zone
-			}
-			weights.AgilityWeight = int(attackStrategy.AZAgility) + int(pc.AZAgility)
-			if weights.AgilityWeight < 1 {
-				weights.AgilityWeight = 1 // Ensure minimum weight for agility in offensive zone
-			}
-			weights.PassWeight = int(attackStrategy.AZPass) + int(pc.AZPass)
-			if weights.PassWeight < 1 {
-				weights.PassWeight = 1 // Ensure minimum weight for passes in offensive zone
-			}
-			weights.LongPassWeight = int(attackStrategy.AZLongPass) + int(pc.AZLongPass)
-			if weights.LongPassWeight < 1 {
-				weights.LongPassWeight = 1 // Ensure minimum weight for long passes in offensive zone
-			}
-			weights.StickCheckWeight, weights.BodyCheckWeight = normalizeDefenseWeights(
-				int(defendStrategy.DZStickCheck), int(defendStrategy.DZBodyCheck),
-			)
+			attackStrategy := selectAttackStrategy(gs, isHome, pc, func(a structs.Allocations) bool {
+				return a.AZShot > 0 || a.AZPass > 0 || a.AZLongPass > 0 || a.AZAgility > 0
+			})
+			weights.ShotWeight = max(1, int(attackStrategy.AZShot)+int(pc.AZShot)+int(gs.Momentum))
+			weights.AgilityWeight = max(1, int(attackStrategy.AZAgility)+int(pc.AZAgility))
+			weights.PassWeight = max(1, int(attackStrategy.AZPass)+int(pc.AZPass))
+			weights.LongPassWeight = max(1, int(attackStrategy.AZLongPass)+int(pc.AZLongPass))
+			capOffensiveWeights(60, &weights.ShotWeight, &weights.AgilityWeight, &weights.PassWeight, &weights.LongPassWeight)
+			weights.StickCheckWeight, weights.BodyCheckWeight = aggregateDefenseCheckWeights(gs, !isHome, func(a structs.Allocations) (int, int) {
+				return int(a.DZStickCheck), int(a.DZBodyCheck)
+			})
 		} else {
 			// Defensive zone
-			weights.AgilityWeight = int(attackStrategy.DZAgility) + int(pc.DZAgility)
-			if weights.AgilityWeight < 1 {
-				weights.AgilityWeight = 1 // Ensure minimum weight for agility in defensive zone
-			}
-			weights.PassWeight = int(attackStrategy.DZPass) + int(pc.DZPass)
-			if weights.PassWeight < 1 {
-				weights.PassWeight = 1 // Ensure minimum weight for passes in defensive zone
-			}
-			weights.StickCheckWeight, weights.BodyCheckWeight = normalizeDefenseWeights(
-				int(defendStrategy.AZStickCheck), int(defendStrategy.AZBodyCheck),
-			)
+			attackStrategy := selectAttackStrategy(gs, isHome, pc, func(a structs.Allocations) bool {
+				return a.DZAgility > 0 || a.DZPass > 0
+			})
+			weights.AgilityWeight = max(1, int(attackStrategy.DZAgility)+int(pc.DZAgility))
+			weights.PassWeight = max(1, int(attackStrategy.DZPass)+int(pc.DZPass))
+			capOffensiveWeights(45, &weights.AgilityWeight, &weights.PassWeight)
+			weights.StickCheckWeight, weights.BodyCheckWeight = aggregateDefenseCheckWeights(gs, !isHome, func(a structs.Allocations) (int, int) {
+				return int(a.AZStickCheck), int(a.AZBodyCheck)
+			})
 		}
 
 	case NeutralZone:
-		weights.AgilityWeight = int(attackStrategy.NAgility) + int(pc.NAgility)
-		if weights.AgilityWeight < 1 {
-			weights.AgilityWeight = 1 // Ensure minimum weight for agility in neutral zone
-		}
-		weights.PassWeight = int(attackStrategy.NPass) + int(pc.NPass)
-		if weights.PassWeight < 1 {
-			weights.PassWeight = 1 // Ensure minimum weight for passes in neutral zone
-		}
-		weights.StickCheckWeight, weights.BodyCheckWeight = normalizeDefenseWeights(
-			int(defendStrategy.NStickCheck), int(defendStrategy.NBodyCheck),
-		)
+		attackStrategy := selectAttackStrategy(gs, isHome, pc, func(a structs.Allocations) bool {
+			return a.NAgility > 0 || a.NPass > 0
+		})
+		weights.AgilityWeight = max(1, int(attackStrategy.NAgility)+int(pc.NAgility))
+		weights.PassWeight = max(1, int(attackStrategy.NPass)+int(pc.NPass))
+		capOffensiveWeights(30, &weights.AgilityWeight, &weights.PassWeight)
+		weights.StickCheckWeight, weights.BodyCheckWeight = aggregateDefenseCheckWeights(gs, !isHome, func(a structs.Allocations) (int, int) {
+			return int(a.NStickCheck), int(a.NBodyCheck)
+		})
 	}
 
-	weights.TotalWeight = weights.ShotWeight + weights.PassWeight + weights.AgilityWeight +
+	weights.TotalWeight = weights.ShotWeight + weights.PassWeight + weights.PassBackWeight +
+		weights.LongPassWeight + weights.AgilityWeight +
 		weights.StickCheckWeight + weights.BodyCheckWeight + 1 // +1 for penalty
 
 	return weights

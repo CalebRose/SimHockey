@@ -190,7 +190,7 @@ func SaveCHLLineup(dto structs.UpdateLineupsDTO) structs.UpdateLineupsDTO {
 	team := repository.FindCollegeTeamRecord(teamID)
 	ctx := context.Background()
 	if err := RewardAchievement(ctx, team.Coach, 285); err != nil {
-		log.Printf("RequestsManager: failed to award new coach achievement: %v", err)
+		log.Printf("GameplanManager: failed to award lineup achievement: %v", err)
 	}
 
 	// Make map of each lineup?

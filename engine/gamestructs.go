@@ -54,6 +54,7 @@ type GameState struct {
 	InjuryLog             []Injury
 	zeroPassShotStreaks   map[uint16]uint
 	pendingGoalieDecision *goalieSaveDecision
+	clutchActive          bool
 }
 
 type PowerPlayState struct {
@@ -61,6 +62,7 @@ type PowerPlayState struct {
 	PowerPlayTeamID uint
 	PenaltyInfo     Penalty
 	PowerPlayTime   uint16
+	PositionSlot    uint
 }
 
 // Todo -- Change powerplay structure to a list of Power Play Objects. Iterate over list and decrement over time.
@@ -77,13 +79,64 @@ func (gs *GameState) RecordPlay(play structs.PbP) {
 }
 
 func (gs *GameState) SetTime(isNewPeriod, isOvertime bool) {
-	if isNewPeriod && !isOvertime {
+	if isNewPeriod {
 		handleNewPeriod(gs)
 	} else {
 		reduceTimeOnClock(gs)
 		handleLineups(gs)
 	}
+	gs.SyncClutchState()
 	gs.SecondsConsumed = 1
+}
+
+// isClutchSituation returns true during high-leverage moments:
+// playoffs, overtime/shootout, or the final 10 minutes of Period 3 within 1 goal.
+func (gs *GameState) isClutchSituation() bool {
+	if gs.IsPlayoffGame || gs.IsOvertime || gs.IsOvertimeShootout {
+		return true
+	}
+	if gs.Period == 3 && gs.TimeOnClock <= 600 {
+		diff := int(gs.HomeTeamScore) - int(gs.AwayTeamScore)
+		if diff >= -1 && diff <= 1 {
+			return true
+		}
+	}
+	return false
+}
+
+func clutchMultiplier(clutch int8) float64 {
+	// Clutch values generated in GenerationManager are -1, 0, +1, +2 (5% per tier).
+	mult := 1.0 + 0.05*float64(clutch)
+	if mult < 0.85 {
+		return 0.85
+	}
+	if mult > 1.15 {
+		return 1.15
+	}
+	return mult
+}
+
+// SyncClutchState activates or deactivates situational Clutch modifiers without stacking.
+func (gs *GameState) SyncClutchState() {
+	shouldBeActive := gs.isClutchSituation()
+	if shouldBeActive == gs.clutchActive {
+		return
+	}
+	apply := func(pb *GamePlaybook) {
+		for _, p := range pb.RosterMap {
+			if p == nil || p.Clutch == 0 {
+				continue
+			}
+			mult := clutchMultiplier(p.Clutch)
+			if !shouldBeActive {
+				mult = 1.0 / mult
+			}
+			p.scaleAllModifiers(mult)
+		}
+	}
+	apply(&gs.HomeStrategy)
+	apply(&gs.AwayStrategy)
+	gs.clutchActive = shouldBeActive
 }
 
 func handleNewPeriod(gs *GameState) {
@@ -149,6 +202,16 @@ func (gs *GameState) SetSecondsConsumed(seconds uint16) {
 }
 
 func (gs *GameState) SetPowerPlay(duration, teamID int, penalty Penalty) {
+	var slot uint
+	if uint(teamID) == gs.HomeTeamID {
+		slot = gs.AwayStrategy.getPlayerPositionEnum(penalty.PenalizedPlayerID, penalty.PenalizedPlayerPosition)
+	} else {
+		slot = gs.HomeStrategy.getPlayerPositionEnum(penalty.PenalizedPlayerID, penalty.PenalizedPlayerPosition)
+	}
+	gs.SetPowerPlayWithSlot(duration, teamID, penalty, slot)
+}
+
+func (gs *GameState) SetPowerPlayWithSlot(duration, teamID int, penalty Penalty, positionSlot uint) {
 	gs.ResetMomentum()
 	id := gs.PowerPlayIDCount
 	gs.PowerPlayIDCount++
@@ -157,13 +220,28 @@ func (gs *GameState) SetPowerPlay(duration, teamID int, penalty Penalty) {
 		PowerPlayTime:   uint16(duration),
 		PowerPlayTeamID: uint(teamID),
 		PenaltyInfo:     penalty,
+		PositionSlot:    positionSlot,
 	}
 	gs.ActivePowerPlays = append(gs.ActivePowerPlays, pp)
-	gs.IsPowerPlay = true
-	if gs.PowerPlayTeamID == 0 {
-		gs.PowerPlayTeamID = uint(teamID)
-	} else if gs.PowerPlayTeamID > 0 {
-		// Even power play
+	gs.recalculatePowerPlayState()
+}
+
+func (gs *GameState) recalculatePowerPlayState() {
+	homePPs, awayPPs := 0, 0
+	for _, pp := range gs.ActivePowerPlays {
+		if pp.PowerPlayTeamID == gs.HomeTeamID {
+			homePPs++
+		} else if pp.PowerPlayTeamID == gs.AwayTeamID {
+			awayPPs++
+		}
+	}
+	gs.IsPowerPlay = len(gs.ActivePowerPlays) > 0
+	switch {
+	case homePPs > awayPPs:
+		gs.PowerPlayTeamID = gs.HomeTeamID
+	case awayPPs > homePPs:
+		gs.PowerPlayTeamID = gs.AwayTeamID
+	default:
 		gs.PowerPlayTeamID = 0
 	}
 }
@@ -171,13 +249,12 @@ func (gs *GameState) SetPowerPlay(duration, teamID int, penalty Penalty) {
 func (gs *GameState) TurnOffPowerPlay(powerPlay PowerPlayState) {
 	homePowerPlay := gs.HomeTeamID == powerPlay.PowerPlayTeamID
 	if homePowerPlay {
-		// Yeah I might need to just setup the new structure
-		gs.AwayStrategy.ReturnPlayerFromPowerPlay(powerPlay.PenaltyInfo.PenalizedPlayerID, powerPlay.PenaltyInfo.PenalizedPlayerPosition)
+		gs.AwayStrategy.ReturnPlayerFromPowerPlayWithSlot(powerPlay.PenaltyInfo.PenalizedPlayerID, powerPlay.PenaltyInfo.PenalizedPlayerPosition, powerPlay.PositionSlot)
 	} else {
-		gs.HomeStrategy.ReturnPlayerFromPowerPlay(powerPlay.PenaltyInfo.PenalizedPlayerID, powerPlay.PenaltyInfo.PenalizedPlayerPosition)
+		gs.HomeStrategy.ReturnPlayerFromPowerPlayWithSlot(powerPlay.PenaltyInfo.PenalizedPlayerID, powerPlay.PenaltyInfo.PenalizedPlayerPosition, powerPlay.PositionSlot)
 	}
 	gs.FilterActivePowerPlayList(powerPlay.PowerPlayID)
-	gs.IsPowerPlay = len(gs.ActivePowerPlays) > 0
+	gs.recalculatePowerPlayState()
 }
 
 func (gs *GameState) FilterActivePowerPlayList(powerPlayID uint) {
@@ -269,23 +346,48 @@ func (gs *GameState) ResetMomentum() {
 }
 
 func (gs *GameState) GetCenter(isHome bool) *GamePlayer {
-	var currentLineup []*GamePlayer
+	var s GamePlaybook
 	if isHome {
-		s := gs.HomeStrategy
-		idx := s.CurrentForwards
-		currentLineup = s.Forwards[idx].Players
+		s = gs.HomeStrategy
 	} else {
-		s := gs.AwayStrategy
-		idx := s.CurrentForwards
-		currentLineup = s.Forwards[idx].Players
+		s = gs.AwayStrategy
 	}
 
-	player := GetGamePlayerByPosition(currentLineup, "C")
-	if player.ID == 0 || player.IsOut || player.IsInjured {
-		player = GetGamePlayerByPosition(currentLineup, "F")
+	var currentLineup []*GamePlayer
+	if len(s.Forwards) > 0 {
+		currentLineup = s.Forwards[s.CurrentForwards].Players
 	}
+
+	// Respect the coach's explicitly assigned CenterID slot (index 0) first if available.
+	if len(currentLineup) > 0 && currentLineup[0] != nil &&
+		currentLineup[0].ID != 0 && !currentLineup[0].IsOut && !currentLineup[0].IsInjured {
+		return currentLineup[0]
+	}
+
+	player := GetGamePlayerByPosition(currentLineup, Center)
 	if player.ID == 0 || player.IsOut || player.IsInjured {
-		player = GetGamePlayerByPosition(currentLineup, "D")
+		player = GetGamePlayerByPosition(currentLineup, Forward)
+	}
+	// Fall back to active defensemen if all active forwards are penalized/out.
+	if (player.ID == 0 || player.IsOut || player.IsInjured) && len(s.Defenders) > 0 {
+		player = GetGamePlayerByPosition(s.Defenders[s.CurrentDefenders].Players, Defender)
+	}
+	// Ultimate fallback: any available skater across all forward/defender lines.
+	if player.ID == 0 || player.IsOut || player.IsInjured {
+		for _, line := range s.Forwards {
+			for _, p := range line.Players {
+				if p != nil && p.ID != 0 && !p.IsOut && !p.IsInjured {
+					return p
+				}
+			}
+		}
+		for _, line := range s.Defenders {
+			for _, p := range line.Players {
+				if p != nil && p.ID != 0 && !p.IsOut && !p.IsInjured {
+					return p
+				}
+			}
+		}
 	}
 	return player
 }
@@ -299,44 +401,74 @@ func (gs *GameState) IncrementShootoutScore(isHome bool) {
 }
 
 func (gs *GameState) CalculateWinner() {
+	if gs.GameComplete {
+		return
+	}
 	gs.GameComplete = true
+	homeGoalie := activeGoalie(gs.HomeStrategy)
+	awayGoalie := activeGoalie(gs.AwayStrategy)
 	if (gs.HomeTeamScore > gs.AwayTeamScore) || (gs.HomeTeamShootoutScore > gs.AwayTeamShootoutScore) {
 		gs.HomeTeamWin = true
-		gs.HomeStrategy.Goalies[gs.HomeStrategy.CurrentGoalie].Players[0].Stats.AddGameResult(true)
-		gs.AwayStrategy.Goalies[gs.AwayStrategy.CurrentGoalie].Players[0].Stats.AddGameResult(false)
+		if homeGoalie != nil {
+			homeGoalie.Stats.AddGameResult(true)
+		}
+		if awayGoalie != nil {
+			awayGoalie.Stats.AddGameResult(false)
+		}
 	} else if (gs.AwayTeamScore > gs.HomeTeamScore) || gs.AwayTeamShootoutScore > gs.HomeTeamShootoutScore {
 		gs.AwayTeamWin = true
-		gs.AwayStrategy.Goalies[gs.AwayStrategy.CurrentGoalie].Players[0].Stats.AddGameResult(true)
-		gs.HomeStrategy.Goalies[gs.HomeStrategy.CurrentGoalie].Players[0].Stats.AddGameResult(false)
+		if awayGoalie != nil {
+			awayGoalie.Stats.AddGameResult(true)
+		}
+		if homeGoalie != nil {
+			homeGoalie.Stats.AddGameResult(false)
+		}
 	} else {
 		gs.TieGame = true
 	}
 }
 
+func activeGoalie(gp GamePlaybook) *GamePlayer {
+	if len(gp.Goalies) == 0 || gp.CurrentGoalie < 0 || gp.CurrentGoalie >= len(gp.Goalies) {
+		return nil
+	}
+	if len(gp.Goalies[gp.CurrentGoalie].Players) == 0 {
+		return nil
+	}
+	return gp.Goalies[gp.CurrentGoalie].Players[0]
+}
+
 func (gs *GameState) IncrementScore(isHome bool) {
+	scoringTeamID := uint(gs.PuckCarrier.TeamID)
+	isEvenStrength := !gs.IsPowerPlay || gs.PowerPlayTeamID == 0
+	isPowerPlayGoal := gs.IsPowerPlay && gs.PowerPlayTeamID != 0 && gs.PowerPlayTeamID == scoringTeamID
+	isShorthandedGoal := gs.IsPowerPlay && gs.PowerPlayTeamID != 0 && gs.PowerPlayTeamID != scoringTeamID
 	if isHome {
 		gs.HomeTeamScore += 1
-		gs.HomeTeamStats.AddShot(true, !gs.IsPowerPlay, gs.IsPowerPlay, gs.IsPowerPlay && gs.PowerPlayTeamID != uint(gs.PuckCarrier.TeamID), gs.Period > 3, gs.Period)
+		gs.HomeTeamStats.AddShot(true, isEvenStrength, isPowerPlayGoal, isShorthandedGoal, gs.Period > 3, gs.Period)
 		gs.AwayTeamStats.AddShotAgainst(true)
 	} else {
 		gs.AwayTeamScore += 1
-		gs.AwayTeamStats.AddShot(true, !gs.IsPowerPlay, gs.IsPowerPlay, gs.IsPowerPlay && gs.PowerPlayTeamID != uint(gs.PuckCarrier.TeamID), gs.Period > 3, gs.Period)
+		gs.AwayTeamStats.AddShot(true, isEvenStrength, isPowerPlayGoal, isShorthandedGoal, gs.Period > 3, gs.Period)
 		gs.HomeTeamStats.AddShotAgainst(true)
 	}
-	gs.PuckCarrier.AddShot(true, !gs.IsPowerPlay, gs.IsPowerPlay, gs.IsPowerPlay && gs.PowerPlayTeamID != uint(gs.PuckCarrier.TeamID), gs.Period > 3)
+	gs.PuckCarrier.AddShot(true, isEvenStrength, isPowerPlayGoal, isShorthandedGoal, gs.Period > 3)
 	if gs.AssistingPlayer.ID > 0 {
-		gs.AssistingPlayer.Stats.AddAssist(!gs.IsPowerPlay, gs.IsPowerPlay, gs.IsPowerPlay && gs.PowerPlayTeamID != uint(gs.PuckCarrier.TeamID))
+		gs.AssistingPlayer.Stats.AddAssist(isEvenStrength, isPowerPlayGoal, isShorthandedGoal)
 	}
-	gs.HomeStrategy.HandlePlusMinus(isHome, gs.PuckCarrier.ID, gs.AssistingPlayer.ID)
-	gs.AwayStrategy.HandlePlusMinus(!isHome, gs.PuckCarrier.ID, gs.AssistingPlayer.ID)
+	// In hockey, Plus/Minus applies to even-strength and shorthanded goals (not power-play goals).
+	if !isPowerPlayGoal {
+		gs.HomeStrategy.HandlePlusMinus(isHome, gs.PuckCarrier.ID, gs.AssistingPlayer.ID)
+		gs.AwayStrategy.HandlePlusMinus(!isHome, gs.PuckCarrier.ID, gs.AssistingPlayer.ID)
+	}
 	gs.SetFaceoffOnCenterIce(true)
 	gs.SetNewZone(NeutralZone)
 	gs.SetPuckBearer(&GamePlayer{}, false, false)
-	if gs.IsPowerPlay {
+	if isPowerPlayGoal {
 		for _, pp := range gs.ActivePowerPlays {
 			if ((isHome && pp.PowerPlayTeamID == gs.HomeTeamID) ||
 				(!isHome && pp.PowerPlayTeamID == gs.AwayTeamID)) &&
-				pp.PenaltyInfo.PenaltyType == 1 {
+				pp.PenaltyInfo.Severity == MinorPenalty {
 				gs.TurnOffPowerPlay(pp)
 				break
 			}
@@ -345,6 +477,7 @@ func (gs *GameState) IncrementScore(isHome bool) {
 	if gs.IsOvertime {
 		gs.TimeOnClock = 0
 	}
+	gs.SyncClutchState()
 }
 
 func (gs *GameState) AddShots(isHome bool) {
@@ -425,6 +558,11 @@ type GamePlaybook struct {
 	Forward2Out                 bool
 	Defender1Out                bool
 	Defender2Out                bool
+	centerOutCount              int
+	forward1OutCount            int
+	forward2OutCount            int
+	defender1OutCount           int
+	defender2OutCount           int
 	ForwardShiftTimer           int
 	DefenderShiftTimer          int
 	ForwardShiftLimit           int
@@ -440,14 +578,21 @@ func (gp *GamePlaybook) AddPlayerToInjuredPlayerList(player *GamePlayer) {
 	gp.InjuredPlayers = append(gp.InjuredPlayers, player)
 }
 
-func (gp *GamePlaybook) ActivatePowerPlayer(playerID uint, position string) {
-	gp.HandlePositionToggle(playerID, position, true)
+func (gp *GamePlaybook) ActivatePowerPlayer(playerID uint, position string) uint {
+	slot := gp.getPlayerPositionEnum(playerID, position)
+	gp.applyPositionSlotDelta(slot, 1)
+	return slot
 }
 
 func (gp *GamePlaybook) ReturnPlayerFromPowerPlay(powerPlayID uint, powerPlayPostion string) {
+	slot := gp.getPlayerPositionEnum(powerPlayID, powerPlayPostion)
+	gp.ReturnPlayerFromPowerPlayWithSlot(powerPlayID, powerPlayPostion, slot)
+}
+
+func (gp *GamePlaybook) ReturnPlayerFromPowerPlayWithSlot(powerPlayID uint, powerPlayPostion string, slot uint) {
 	// Iterate through forwards and defenders to find the penalized player and return them in play
 	switch powerPlayPostion {
-	case Forward:
+	case Center, Forward:
 		for i := range gp.Forwards {
 			gp.Forwards[i].ReturnPlayerFromPowerPlay(powerPlayID)
 		}
@@ -455,37 +600,64 @@ func (gp *GamePlaybook) ReturnPlayerFromPowerPlay(powerPlayID uint, powerPlayPos
 		for i := range gp.Defenders {
 			gp.Defenders[i].ReturnPlayerFromPowerPlay(powerPlayID)
 		}
+	default:
+		// Fallback: scan all lines if position wasn't populated
+		for i := range gp.Forwards {
+			gp.Forwards[i].ReturnPlayerFromPowerPlay(powerPlayID)
+		}
+		for i := range gp.Defenders {
+			gp.Defenders[i].ReturnPlayerFromPowerPlay(powerPlayID)
+		}
 	}
-	gp.HandlePositionToggle(powerPlayID, powerPlayPostion, false)
+	if slot == 0 {
+		slot = gp.getPlayerPositionEnum(powerPlayID, powerPlayPostion)
+	}
+	gp.applyPositionSlotDelta(slot, -1)
 }
 
 func (gp *GamePlaybook) HandlePositionToggle(playerID uint, position string, isOut bool) {
 	enum := gp.getPlayerPositionEnum(playerID, position)
+	if isOut {
+		gp.applyPositionSlotDelta(enum, 1)
+	} else {
+		gp.applyPositionSlotDelta(enum, -1)
+	}
+}
+
+func (gp *GamePlaybook) applyPositionSlotDelta(enum uint, delta int) {
+	adjust := func(count *int, flag *bool) {
+		*count += delta
+		if *count < 0 {
+			*count = 0
+		}
+		*flag = *count > 0
+	}
 	switch enum {
 	case 1:
-		gp.CenterOut = isOut
+		adjust(&gp.centerOutCount, &gp.CenterOut)
 	case 2:
-		gp.Forward1Out = isOut
+		adjust(&gp.forward1OutCount, &gp.Forward1Out)
 	case 3:
-		gp.Forward2Out = isOut
+		adjust(&gp.forward2OutCount, &gp.Forward2Out)
 	case 4:
-		gp.Defender1Out = isOut
+		adjust(&gp.defender1OutCount, &gp.Defender1Out)
 	case 5:
-		gp.Defender2Out = isOut
+		adjust(&gp.defender2OutCount, &gp.Defender2Out)
 	}
 }
 
 func (gp *GamePlaybook) HandlePlusMinus(isScore bool, puckBearerID, assistingPlayerID uint) {
 	forwards := gp.Forwards[gp.CurrentForwards]
 	for _, p := range forwards.Players {
-		if p.ID == puckBearerID || p.ID == assistingPlayerID {
+		// Goal scorer already received +1 in AddGoal; primary assister did not, so include them.
+		if p.ID == puckBearerID {
 			continue
 		}
 		p.Stats.AdjustPlusMinus(isScore)
 	}
 	defenders := gp.Defenders[gp.CurrentDefenders]
 	for _, p := range defenders.Players {
-		if p.ID == puckBearerID || p.ID == assistingPlayerID {
+		if p.ID == puckBearerID {
 			continue
 		}
 		p.Stats.AdjustPlusMinus(isScore)
@@ -544,25 +716,24 @@ func (gp *GamePlaybook) filterOutPlayer(playerID uint) {
 }
 
 func (gp *GamePlaybook) getPlayerPositionEnum(playerID uint, position string) uint {
-	// Return an enum (1 == C, 2 == F1, 3 == F2, 4 == D1, 5==D2) that will indicate which position to shutoff during a power play.
-	if position == Center {
-		return 1
-	}
-	switch position {
-	case Forward:
-		currentForwards := gp.Forwards[gp.CurrentForwards]
-		for idx, p := range currentForwards.Players {
-			if p.ID == playerID {
+	// Return an enum (1 == C, 2 == F1, 3 == F2, 4 == D1, 5 == D2) indicating which slot to shut off during a power play.
+	// Search ALL lines (not just the currently active line) so penalty expirations after line rotations still resolve.
+	for _, line := range gp.Forwards {
+		for idx, p := range line.Players {
+			if p != nil && p.ID == playerID {
 				return 1 + uint(idx)
 			}
 		}
-	case Defender:
-		currentDefenders := gp.Defenders[gp.CurrentDefenders]
-		for idx, p := range currentDefenders.Players {
-			if p.ID == playerID {
+	}
+	for _, line := range gp.Defenders {
+		for idx, p := range line.Players {
+			if p != nil && p.ID == playerID {
 				return 4 + uint(idx)
 			}
 		}
+	}
+	if position == Center {
+		return 1
 	}
 	return 0
 }
@@ -771,6 +942,7 @@ func (ls *LineStrategy) InitializeBoostedStamina(isGoalie bool) {
 		} else {
 			ls.CurrentStamina = int(100.0 * staminaBoostFactor) // Default goalie stamina
 		}
+		ls.TotalStamina = ls.CurrentStamina
 		return
 	}
 
@@ -867,6 +1039,24 @@ func (g *GamePlayer) CalculateModifiers(isHome bool, hra float64) {
 	g.GoalkeepingMod = calculateAttributeModifier(float64(g.Goalkeeping), ModifierFactor, isHome, hra)
 	g.GoalieVisionMod = calculateAttributeModifier(float64(g.GoalieVision), ModifierFactor, isHome, hra)
 	g.ShotblockingMod = calculateAttributeModifier(float64(g.ShotBlocking), ModifierFactor, isHome, hra)
+}
+
+func (g *GamePlayer) scaleAllModifiers(mult float64) {
+	g.OneTimerMod *= mult
+	g.AgilityMod *= mult
+	g.StrengthMod *= mult
+	g.LongShotAccMod *= mult
+	g.LongShotPowerMod *= mult
+	g.CloseShotPowerMod *= mult
+	g.CloseShotAccMod *= mult
+	g.FaceoffMod *= mult
+	g.HandlingMod *= mult
+	g.PassMod *= mult
+	g.StickCheckMod *= mult
+	g.BodyCheckMod *= mult
+	g.GoalkeepingMod *= mult
+	g.GoalieVisionMod *= mult
+	g.ShotblockingMod *= mult
 }
 
 func (g *GamePlayer) GoToPenaltyBox(outOfGame bool) {
@@ -1281,9 +1471,7 @@ func (p *PlayerStatsDTO) AddAssist(isEvenStrength, isPowerPlay, isShorthanded bo
 }
 
 func (p *PlayerStatsDTO) AddTimeOnIce(seconds int, isPenalty bool) {
-	if isPenalty {
-		p.AddPenaltyTime(seconds)
-	} else {
+	if !isPenalty {
 		p.TimeOnIce += uint(seconds)
 	}
 }

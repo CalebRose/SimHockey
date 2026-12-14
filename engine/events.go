@@ -76,15 +76,13 @@ func handleOffensiveGoalZoneEvents(gs *GameState) {
 	passBack := eventWeights.PassBackWeight
 	stickCheck := eventWeights.StickCheckWeight
 	bodyCheck := eventWeights.BodyCheckWeight
-	penalty := 1
-	totalSkill := slapshot + stickCheck + bodyCheck + pass + passBack + penalty
 	stickCheckCutoff := float64(stickCheck)
-	bodyCheckCutoff := float64(stickCheckCutoff) + float64(bodyCheck)
+	bodyCheckCutoff := stickCheckCutoff + float64(bodyCheck)
 	passCheckCutoff := bodyCheckCutoff + float64(pass)
 	passBackCheckCutoff := passCheckCutoff + float64(passBack)
 	shotCutoff := passBackCheckCutoff + float64(slapshot)
 	penaltyCutoff := shotCutoff + 0.1
-	dr := util.GenerateFloatFromRange(1, float64(totalSkill))
+	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
 		return
@@ -114,8 +112,6 @@ func handleOffensiveZoneEvents(gs *GameState) {
 	longPass := eventWeights.LongPassWeight
 	stickCheck := eventWeights.StickCheckWeight
 	bodyCheck := eventWeights.BodyCheckWeight
-	penalty := 1
-	totalSkill := wristshot + stickCheck + bodyCheck + pass + longPass + penalty + agility
 	stickCheckCutoff := float64(stickCheck)
 	bodyCheckCutoff := stickCheckCutoff + float64(bodyCheck)
 	passCheckCutoff := bodyCheckCutoff + float64(pass)
@@ -123,7 +119,7 @@ func handleOffensiveZoneEvents(gs *GameState) {
 	agilityCutoff := longPassCheckCutoff + float64(agility)
 	wristshotCutoff := agilityCutoff + float64(wristshot)
 	penaltyCutoff := wristshotCutoff + 0.1
-	dr := util.GenerateFloatFromRange(1, float64(totalSkill))
+	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
 		return
@@ -162,7 +158,6 @@ func handleDefensiveGoalZoneEvents(gs *GameState) {
 
 	pc := gs.PuckCarrier
 	isHome := pc.TeamID == uint16(gs.HomeTeamID)
-	penalty := 1
 	agility := eventWeights.AgilityWeight
 	pass := eventWeights.PassWeight
 	longPass := eventWeights.LongPassWeight
@@ -182,7 +177,7 @@ func handleDefensiveGoalZoneEvents(gs *GameState) {
 	longPassCheckCutoff := passCheckCutoff + float64(longPass)
 	agilityCutoff := longPassCheckCutoff + float64(agility)
 	penaltyCutoff := agilityCutoff + 0.1
-	dr := util.GenerateFloatFromRange(1, agilityCutoff+float64(penalty))
+	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= faceoffCutoff {
 		handleGoalieCover(gs, pc, isHome)
 	} else if dr <= stickCheckCutoff {
@@ -281,7 +276,6 @@ func handleDefensiveZoneEvents(gs *GameState) {
 	// Apply system modifiers
 	ApplySystemModifiersToEventWeights(gs, &eventWeights)
 
-	penalty := 1
 	agility := eventWeights.AgilityWeight
 	pass := eventWeights.PassWeight
 	passBack := eventWeights.PassBackWeight
@@ -293,7 +287,7 @@ func handleDefensiveZoneEvents(gs *GameState) {
 	passBackCheckCutoff := passCheckCutoff + float64(passBack) // Do not include. There should be no reason that a team passes backwards.
 	agilityCutoff := passBackCheckCutoff + float64(agility)
 	penaltyCutoff := agilityCutoff + 0.1
-	dr := util.GenerateFloatFromRange(1, agilityCutoff+float64(penalty))
+	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
 		return
@@ -326,14 +320,12 @@ func handleNeutralZoneEvents(gs *GameState) {
 	pass := eventWeights.PassWeight
 	stickCheck := eventWeights.StickCheckWeight
 	bodyCheck := eventWeights.BodyCheckWeight
-	penalty := 1
-	totalSkill := stickCheck + bodyCheck + pass + penalty + agility
 	stickCheckCutoff := float64(stickCheck)
 	bodyCheckCutoff := stickCheckCutoff + float64(bodyCheck)
 	passCheckCutoff := bodyCheckCutoff + float64(pass)
 	agilityCutoff := passCheckCutoff + float64(agility)
 	penaltyCutoff := agilityCutoff + 0.1
-	dr := util.GenerateFloatFromRange(1, float64(totalSkill))
+	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
 		return
@@ -758,8 +750,10 @@ func handlePenalties(gs *GameState) {
 
 	// Apply Penalty to Player
 	ApplyPenalty(gs, penalty, player)
-	if player.ID != secondPlayer.ID {
-		ApplyPenalty(gs, penalty, secondPlayer)
+	if secondPlayer.ID != 0 && player.ID != secondPlayer.ID {
+		secondPenalty := penalty
+		secondPenalty.ApplyPlayerInfo(secondPlayer.ID, secondPlayer.Position)
+		ApplyPenalty(gs, secondPenalty, secondPlayer)
 	}
 }
 
@@ -849,27 +843,27 @@ func getSystemAwareReboundPlayers(gs *GameState, reboundZone string) []*GamePlay
 
 	switch reboundZone {
 	case HomeGoal:
-		// Goal area - depends on offensive system philosophy
+		// HomeGoal is Home's defending goal and Away's attacking goal.
 		if isHomePossession {
-			// Home team shooting at away goal - they're attacking
-			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(hgs, offensiveSystem, intensity, true)...)
-			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(ags, false)...)
+			// Home team has possession in their own defending goal zone
+			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(hgs, true)...)
+			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(ags, ags.Gameplan.OffensiveSystem, ags.Gameplan.OffensiveIntensity, false)...)
 		} else {
-			// Away team shooting at home goal - home team defending
+			// Away team shooting at home goal - away attacking, home defending
 			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(hgs, true)...)
 			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(ags, offensiveSystem, intensity, false)...)
 		}
 
 	case AwayGoal:
-		// Goal area - depends on offensive system philosophy
+		// AwayGoal is Away's defending goal and Home's attacking goal.
 		if isHomePossession {
-			// Home team defending their goal
-			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(hgs, true)...)
-			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(ags, offensiveSystem, intensity, false)...)
+			// Home team shooting at away goal - home attacking, away defending
+			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(hgs, offensiveSystem, intensity, true)...)
+			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(ags, false)...)
 		} else {
-			// Away team shooting at home goal - they're attacking
-			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(ags, offensiveSystem, intensity, false)...)
-			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(hgs, true)...)
+			// Away team has possession in their own defending goal zone
+			reboundPlayerList = append(reboundPlayerList, getOffensiveReboundPlayers(hgs, hgs.Gameplan.OffensiveSystem, hgs.Gameplan.OffensiveIntensity, true)...)
+			reboundPlayerList = append(reboundPlayerList, getDefensiveReboundPlayers(ags, false)...)
 		}
 
 	case HomeZone, AwayZone:
@@ -973,7 +967,11 @@ func getDefensiveReboundPlayers(strategy GamePlaybook, isHome bool) []*GamePlaye
 }
 
 func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckCarrierID uint, goalieID uint) *GamePlayer {
-	puckLocation := GetPuckLocationAfterMiss(1, 1)
+	shootingTeamID := gs.PossessingTeam
+	if shootingTeamID == 0 && gs.PuckCarrier != nil {
+		shootingTeamID = uint(gs.PuckCarrier.TeamID)
+	}
+	puckLocation := GetPuckLocationAfterMiss(shootingTeamID, gs.HomeTeamID)
 	reboundPlayerList := getSystemAwareReboundPlayers(gs, puckLocation)
 
 	// Check if this should be a puck battle scenario
@@ -1125,7 +1123,6 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 				return
 			}
 
-			pb.AddShot(false, false, false, false, gs.Period > 3)
 			defender.AddShotBlocked()
 			chance := blockedShotCounterChance(gs, defender)
 			counterAttack = util.GenerateFloatFromRange(0, 100) < chance
@@ -1187,7 +1184,6 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 				}
 			}
 		}
-		pb.AddShot(false, false, false, false, false)
 		return
 	}
 
@@ -1222,7 +1218,7 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 		telemetry.Outcome = "saved"
 		gs.AddShots(isHome)
 		goalie.AddShotAgainst(false)
-		pb.AddShot(false, false, false, false, false)
+		pb.AddShot(false, false, false, false, gs.Period > 3)
 
 		goalieInjuryChance := CalculateInjuryRisk(PuckContact, int(goalie.InjuryRating), util.BaseInjuryIntensity) // 40% lower risk for deliverer
 		if IsPlayerInjured(goalieInjuryChance) {
@@ -1271,13 +1267,24 @@ func HandleShootoutAttempt(gs *GameState) {
 	goalie := &GamePlayer{}
 	goalieStrategy := gs.GetLineStrategy(!isHome, 3)
 	goalie = goalieStrategy.Players[0]
-	slapPower := pb.CloseShotAccuracy + pb.CloseShotPower
-	wsPower := pb.LongShotPower + pb.LongShotAccuracy
+	shooterPlaybook := gs.GetPlaybook(isHome)
+	configuredShotType := getShootoutShotType(shooterPlaybook.ShootoutLineUp, pb.ID)
 	isSlapshot := true
 	eventID := CSShootoutID
-	if wsPower > slapPower {
-		eventID = WSShootoutID
+	switch configuredShotType {
+	case 1:
+		isSlapshot = true
+		eventID = CSShootoutID
+	case 2:
 		isSlapshot = false
+		eventID = WSShootoutID
+	default:
+		slapPower := pb.CloseShotAccuracy + pb.CloseShotPower
+		wsPower := pb.LongShotPower + pb.LongShotAccuracy
+		if wsPower > slapPower {
+			eventID = WSShootoutID
+			isSlapshot = false
+		}
 	}
 	accuracy, power, goalieMod, goalKeepingMod := getShotModifiers(pb, goalie, isSlapshot)
 
@@ -1317,6 +1324,25 @@ func HandleShootoutAttempt(gs *GameState) {
 	}
 }
 
+func getShootoutShotType(so structs.ShootoutPlayerIDs, playerID uint) uint8 {
+	switch playerID {
+	case so.Shooter1ID:
+		return so.Shooter1ShotType
+	case so.Shooter2ID:
+		return so.Shooter2ShotType
+	case so.Shooter3ID:
+		return so.Shooter3ShotType
+	case so.Shooter4ID:
+		return so.Shooter4ShotType
+	case so.Shooter5ID:
+		return so.Shooter5ShotType
+	case so.Shooter6ID:
+		return so.Shooter6ShotType
+	default:
+		return 0
+	}
+}
+
 func HandleOvertimeShootout(gs *GameState) {
 	// Shootouts should be close shots
 	isRepeat := false
@@ -1329,13 +1355,15 @@ func HandleOvertimeShootout(gs *GameState) {
 
 	for gs.HomeTeamShootoutScore == gs.AwayTeamShootoutScore {
 		for idx, player := range shootoutQueue {
-			// If we go beyond the first six shots and the score is still the same, continue
-			if (idx > 5 && gs.HomeTeamShootoutScore != gs.AwayTeamShootoutScore && !isRepeat) || (isRepeat && gs.HomeTeamShootoutScore != gs.AwayTeamShootoutScore) {
+			// Check for a winner only after a complete Home+Away round (even idx)
+			// once at least 3 full rounds (6 shots) have been completed.
+			if idx%2 == 0 && (idx >= 6 || isRepeat) && gs.HomeTeamShootoutScore != gs.AwayTeamShootoutScore {
 				break
 			}
 			gs.SetPuckBearer(player, false, false)
 			HandleShootoutAttempt(gs)
 		}
+		isRepeat = true
 	}
 }
 
@@ -1492,7 +1520,7 @@ func RecordPlay(gs *GameState, eventID, outcomeID, nextZoneID, injuryID, injuryT
 		InjuryType:            injuryType,
 		InjuryDuration:        injuryDuration,
 		PenaltyID:             penaltyID,
-		IsFight:               false,
+		IsFight:               isFight,
 		Severity:              severity,
 		IsBreakaway:           isBreakaway,
 		IsShootout:            gs.IsOvertimeShootout,
@@ -1791,23 +1819,6 @@ func shouldTriggerPuckBattle(gs *GameState, attackWeight, defenseWeight float64)
 	}
 
 	return false
-}
-
-// handleCoveredPuck manages scenarios where goalie covers the puck
-func handleCoveredPuck(gs *GameState, goalie *GamePlayer) {
-	gs.PuckState = PuckStateCovered
-	gs.ContestedPlayers = []*GamePlayer{}
-
-	// Covered puck leads to faceoff
-	secondsConsumed := util.GenerateIntFromRange(3, 6)
-	gs.SetSecondsConsumed(uint16(secondsConsumed))
-
-	// Record the covered puck event
-	RecordPlay(gs, PenaltyCheckID, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, goalie.ID, false)
-
-	// Set up faceoff
-	gs.SetFaceoffOnCenterIce(false)               // Faceoff in zone where puck was covered
-	gs.SetPuckBearer(&GamePlayer{}, false, false) // Clear puck carrier for faceoff
 }
 
 // updateGameStateWithPuckBattle manages game state during puck battles

@@ -294,6 +294,14 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 				BodyCheckBonus: int8(5 * baseIntensity),
 				AgilityBonus:   int8(3 * baseIntensity),
 			},
+			DefendingZone: ZoneModifiers{
+				StickCheckBonus: int8(-2 * baseIntensity),
+				BodyCheckBonus:  int8(-2 * baseIntensity),
+			},
+			DefendingGoalZone: ZoneModifiers{
+				StickCheckBonus: int8(-3 * baseIntensity),
+				BodyCheckBonus:  int8(-2 * baseIntensity),
+			},
 			ArchetypeWeights: map[string]int8{
 				util.Enforcer:  int8(6 * baseIntensity),  // Increased from 5 - perfect for maximum physicality
 				util.Grinder:   int8(5 * baseIntensity),  // Increased from 4 - great for relentless pressure

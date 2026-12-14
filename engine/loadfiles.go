@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 
+	util "github.com/CalebRose/SimHockey/_util"
 	"github.com/CalebRose/SimHockey/structs"
 )
 
@@ -151,10 +152,14 @@ func LoadCollegeRoster(roster []structs.CollegePlayer, seasonID uint, gameDay st
 }
 
 func LoadCollegePlayer(p structs.CollegePlayer, seasonID uint, gameDay string, isHome bool, hra float64) GamePlayer {
+	stamina := int(p.Stamina)
+	if p.Position == Goalie && p.GoalieStamina > 0 {
+		stamina = int(p.GoalieStamina)
+	}
 	gamePlayer := GamePlayer{
 		ID:             p.ID,
 		BasePlayer:     p.BasePlayer,
-		CurrentStamina: int(p.Stamina),
+		CurrentStamina: stamina,
 		Stats: PlayerStatsDTO{
 			PlayerID: p.ID,
 			TeamID:   uint(p.TeamID),
@@ -163,6 +168,7 @@ func LoadCollegePlayer(p structs.CollegePlayer, seasonID uint, gameDay string, i
 		},
 	}
 	gamePlayer.CalculateModifiers(isHome, hra)
+	applyPerGameDeviations(&gamePlayer)
 
 	return gamePlayer
 }
@@ -177,10 +183,14 @@ func LoadProfessionalRoster(roster []structs.ProfessionalPlayer, seasonID uint, 
 }
 
 func LoadProfessionalPlayer(p structs.ProfessionalPlayer, seasonID uint, gameDay string, isHome bool, hra float64) GamePlayer {
+	stamina := int(p.Stamina)
+	if p.Position == Goalie && p.GoalieStamina > 0 {
+		stamina = int(p.GoalieStamina)
+	}
 	gamePlayer := GamePlayer{
 		ID:             p.ID,
 		BasePlayer:     p.BasePlayer,
-		CurrentStamina: int(p.Stamina),
+		CurrentStamina: stamina,
 		Stats: PlayerStatsDTO{
 			PlayerID: p.ID,
 			TeamID:   uint(p.TeamID),
@@ -189,8 +199,34 @@ func LoadProfessionalPlayer(p structs.ProfessionalPlayer, seasonID uint, gameDay
 		},
 	}
 	gamePlayer.CalculateModifiers(isHome, hra)
+	applyPerGameDeviations(&gamePlayer)
 
 	return gamePlayer
+}
+
+func clampRatingUint8(val int) uint8 {
+	if val < 1 {
+		return 1
+	}
+	if val > 100 {
+		return 100
+	}
+	return uint8(val)
+}
+
+// applyPerGameDeviations fluctuates a player's in-game Discipline, Aggression,
+// and InjuryRating once per game within [-deviation, +deviation] (clamped 1..100)
+// without mutating persisted player records.
+func applyPerGameDeviations(gp *GamePlayer) {
+	if gp.DisciplineDeviation > 0 {
+		dev := int(gp.DisciplineDeviation)
+		gp.Discipline = clampRatingUint8(int(gp.Discipline) + util.GenerateIntFromRange(-dev, dev))
+		gp.Aggression = clampRatingUint8(int(gp.Aggression) + util.GenerateIntFromRange(-dev, dev))
+	}
+	if gp.InjuryDeviation > 0 {
+		dev := int(gp.InjuryDeviation)
+		gp.InjuryRating = clampRatingUint8(int(gp.InjuryRating) + util.GenerateIntFromRange(-dev, dev))
+	}
 }
 
 func getGameRosterMap(roster []*GamePlayer) map[uint]*GamePlayer {

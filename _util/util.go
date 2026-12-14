@@ -452,7 +452,7 @@ func GetOffensiveSystemString(code uint8) string {
 	case 2:
 		return "Offensive 2-1-2 Forecheck"
 	case 3:
-		return "Offensive 1-3-1 Forecheck"
+		return "Offensive 1-1-3 Forecheck"
 	case 4:
 		return "Cycle Game"
 	case 5:
