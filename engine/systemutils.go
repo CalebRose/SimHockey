@@ -471,12 +471,13 @@ func CalculateEventWeights(gs *GameState) EventWeights {
 		if (gs.PuckLocation == HomeGoal && !isHome) || (gs.PuckLocation == AwayGoal && isHome) {
 			// Offensive goal zone
 			attackStrategy := selectAttackStrategy(gs, isHome, pc, func(a structs.Allocations) bool {
-				return a.AGZShot > 0 || a.AGZPass > 0 || a.AGZPassBack > 0
+				return a.AGZShot > 0 || a.AGZPass > 0 || a.AGZPassBack > 0 || a.AGZAgility > 0
 			})
 			weights.ShotWeight = max(1, int(attackStrategy.AGZShot)+int(pc.AGZShot))
+			weights.AgilityWeight = max(1, int(attackStrategy.AGZAgility)+int(pc.AGZAgility))
 			weights.PassWeight = max(1, int(attackStrategy.AGZPass)+int(pc.AGZPass))
 			weights.PassBackWeight = max(1, int(attackStrategy.AGZPassBack)+int(pc.AGZPassBack))
-			capOffensiveWeights(60, &weights.ShotWeight, &weights.PassWeight, &weights.PassBackWeight)
+			capOffensiveWeights(60, &weights.ShotWeight, &weights.AgilityWeight, &weights.PassWeight, &weights.PassBackWeight)
 			weights.StickCheckWeight, weights.BodyCheckWeight = aggregateDefenseCheckWeights(gs, !isHome, func(a structs.Allocations) (int, int) {
 				return int(a.DGZStickCheck), int(a.DGZBodyCheck)
 			})

@@ -109,12 +109,14 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 		return SystemModifiers{
 			PowerPlayModifier: int8(3 * baseIntensity),
 			AttackingGoalZone: ZoneModifiers{
-				ShotBonus: int8(5 * baseIntensity),
-				PassBonus: int8(4 * baseIntensity),
+				ShotBonus:    int8(5 * baseIntensity),
+				PassBonus:    int8(4 * baseIntensity),
+				AgilityBonus: int8(-3 * baseIntensity),
 			},
 			AttackingZone: ZoneModifiers{
-				PassBonus: int8(5 * baseIntensity),
-				ShotBonus: int8(3 * baseIntensity),
+				PassBonus:    int8(5 * baseIntensity),
+				ShotBonus:    int8(3 * baseIntensity),
+				AgilityBonus: int8(-3 * baseIntensity),
 			},
 			ArchetypeWeights: map[string]int8{
 				util.Playmaker: int8(5 * baseIntensity),
@@ -128,6 +130,10 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 	case OffensiveQuickTransition:
 		return SystemModifiers{
 			PowerPlayModifier: int8(1 * baseIntensity),
+			AttackingZone: ZoneModifiers{
+				PassBonus:    int8(-3 * baseIntensity),
+				AgilityBonus: int8(3 * baseIntensity),
+			},
 			NeutralZone: ZoneModifiers{
 				PassBonus:    int8(5 * baseIntensity),
 				AgilityBonus: int8(5 * baseIntensity),
@@ -150,11 +156,14 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 			PowerPlayModifier: int8(3 * baseIntensity),
 			AttackingGoalZone: ZoneModifiers{
 				ShotBonus:      int8(6 * baseIntensity),
+				PassBonus:      int8(1 * baseIntensity),
+				AgilityBonus:   int8(-3 * baseIntensity),
 				BodyCheckBonus: int8(3 * baseIntensity),  // Physical battles around the net
 				TurnoverChance: int8(-2 * baseIntensity), // Vulnerable when focused on crashing net
 			},
 			AttackingZone: ZoneModifiers{
-				ShotBonus:      int8(4 * baseIntensity),
+				ShotBonus:      int8(-3 * baseIntensity),
+				PassBonus:      int8(-1 * baseIntensity),
 				BodyCheckBonus: int8(2 * baseIntensity),  // Physical presence in attacking zone
 				TurnoverChance: int8(-1 * baseIntensity), // Slight vulnerability due to aggressive approach
 			},
@@ -196,6 +205,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 			},
 			AttackingZone: ZoneModifiers{
 				PassBonus: int8(6 * baseIntensity), // Core of umbrella is passing
+				ShotBonus: int8(-4 * baseIntensity),
 			},
 			ArchetypeWeights: map[string]int8{
 				util.Playmaker: int8(6 * baseIntensity), // Perfect for umbrella passing

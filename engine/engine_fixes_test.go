@@ -718,3 +718,76 @@ func TestForeCheckTriggerAdaptationAndSpecialSituations(t *testing.T) {
 		t.Fatalf("expected SpecialSituationSystem=1 -> Umbrella/Box, got off=%d def=%d", offSys, defSys)
 	}
 }
+
+func TestAGZAgilityAndCoveredPuckFixes(t *testing.T) {
+	homeCenter := &GamePlayer{
+		ID: 1,
+		BasePlayer: structs.BasePlayer{
+			TeamID: 1, Position: Center,
+			Agility: 85, PuckHandling: 85, Faceoffs: 80,
+			Allocations: structs.Allocations{AGZShot: 10, AGZPass: 10, AGZAgility: 8},
+		},
+	}
+	homeWing := &GamePlayer{ID: 11, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward, Agility: 70}}
+	homeDef := &GamePlayer{ID: 12, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Defender, Agility: 70}}
+	homeCenter.CalculateModifiers(true, 1.0)
+	homeWing.CalculateModifiers(true, 1.0)
+	homeDef.CalculateModifiers(true, 1.0)
+
+	awayCenter := &GamePlayer{ID: 21, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Center, Faceoffs: 75, Agility: 70}}
+	awayWing := &GamePlayer{ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Forward, Agility: 70}}
+	def := &GamePlayer{
+		ID: 2,
+		BasePlayer: structs.BasePlayer{
+			TeamID: 2, Position: Defender,
+			BodyChecking: 40, StickChecking: 40, Agility: 70,
+			Allocations: structs.Allocations{DGZStickCheck: 10, DGZBodyCheck: 10},
+		},
+	}
+	awayCenter.CalculateModifiers(false, 1.0)
+	awayWing.CalculateModifiers(false, 1.0)
+	def.CalculateModifiers(false, 1.0)
+	goalie := &GamePlayer{ID: 3, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Goalie}}
+
+	gs := GameState{
+		HomeTeamID: 1, AwayTeamID: 2,
+		PuckCarrier: homeCenter, PuckLocation: AwayGoal,
+		HomeStrategy: GamePlaybook{
+			Forwards: []LineStrategy{{
+				Allocations: structs.Allocations{AGZShot: 15, AGZPass: 15, AGZPassBack: 5, AGZAgility: 15},
+				Players:     []*GamePlayer{homeCenter, homeWing},
+			}},
+			Defenders: []LineStrategy{{Players: []*GamePlayer{homeDef}}},
+		},
+		AwayStrategy: GamePlaybook{
+			Forwards:  []LineStrategy{{Allocations: structs.Allocations{DGZStickCheck: 10, DGZBodyCheck: 10}, Players: []*GamePlayer{awayCenter, awayWing}}},
+			Defenders: []LineStrategy{{Allocations: structs.Allocations{DGZStickCheck: 10, DGZBodyCheck: 10}, Players: []*GamePlayer{def}}},
+			Goalies:   []LineStrategy{{Players: []*GamePlayer{goalie}}},
+		},
+	}
+
+	w := CalculateEventWeights(&gs)
+	if w.AgilityWeight <= 0 {
+		t.Fatalf("expected AGZAgility to populate positive AgilityWeight, got %+v", w)
+	}
+
+	handleAGZAgilityCheck(&gs)
+	if gs.PuckLocation != AwayGoal {
+		t.Fatalf("AGZ agility must remain in AwayGoal rather than jumping to %q", gs.PuckLocation)
+	}
+
+	// Verify handleCoveredPuck records FaceoffID + resets carrier & zone faceoff cleanly.
+	gsCover := GameState{
+		HomeTeamID: 1, AwayTeamID: 2,
+		PuckCarrier: homeCenter, PuckLocation: AwayGoal,
+		HomeStrategy: gs.HomeStrategy,
+		AwayStrategy: gs.AwayStrategy,
+	}
+	handleCoveredPuck(&gsCover, goalie)
+	if len(gsCover.Collector.PlayByPlays) == 0 || gsCover.Collector.PlayByPlays[0].EventID != FaceoffID {
+		t.Fatalf("expected handleCoveredPuck to record FaceoffID, got %+v", gsCover.Collector.PlayByPlays)
+	}
+	if gsCover.PuckCarrier == nil || gsCover.PuckCarrier.ID == 0 {
+		t.Fatalf("expected HandleFaceoff inside handleCoveredPuck to award puck after cover")
+	}
+}

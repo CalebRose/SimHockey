@@ -72,13 +72,15 @@ func handleZoneEvents(gs *GameState, homePossession bool, isHomeZone bool) {
 func handleOffensiveGoalZoneEvents(gs *GameState) {
 	eventWeights := calculateOffensiveEventWeights(gs)
 	slapshot := calculateShotWeight(eventWeights.ShotWeight, gs.GetConsecutivePassingBonus())
+	agility := eventWeights.AgilityWeight
 	pass := eventWeights.PassWeight
 	passBack := eventWeights.PassBackWeight
 	stickCheck := eventWeights.StickCheckWeight
 	bodyCheck := eventWeights.BodyCheckWeight
 	stickCheckCutoff := float64(stickCheck)
 	bodyCheckCutoff := stickCheckCutoff + float64(bodyCheck)
-	passCheckCutoff := bodyCheckCutoff + float64(pass)
+	agilityCutoff := bodyCheckCutoff + float64(agility)
+	passCheckCutoff := agilityCutoff + float64(pass)
 	passBackCheckCutoff := passCheckCutoff + float64(passBack)
 	shotCutoff := passBackCheckCutoff + float64(slapshot)
 	penaltyCutoff := shotCutoff + 0.1
@@ -88,6 +90,9 @@ func handleOffensiveGoalZoneEvents(gs *GameState) {
 		return
 	} else if dr <= bodyCheckCutoff {
 		handleDefenseCheck(gs, false)
+		return
+	} else if dr <= agilityCutoff {
+		handleAGZAgilityCheck(gs)
 		return
 	} else if dr <= passCheckCutoff {
 		handlePassCheck(gs, false, false)
@@ -452,9 +457,17 @@ func bypassesAgilityDefense(roll int, agilityMod, momentumMod float64) bool {
 }
 
 func handleAgilityCheck(gs *GameState) {
-	// Get Current Zone
 	nextZone := getNextZone(gs)
+	_, nextZoneEnum := getZoneID(nextZone, gs.HomeTeamID, gs.AwayTeamID)
+	runAgilityCheck(gs, nextZone, nextZoneEnum, false)
+}
 
+func handleAGZAgilityCheck(gs *GameState) {
+	_, currentZoneEnum := getZoneID(gs.PuckLocation, gs.HomeTeamID, gs.AwayTeamID)
+	runAgilityCheck(gs, gs.PuckLocation, currentZoneEnum, true)
+}
+
+func runAgilityCheck(gs *GameState, nextZone string, nextZoneEnum uint8, stayInZone bool) {
 	pc := gs.PuckCarrier
 	agilityMod := pc.AgilityMod
 	momentumMod := gs.Momentum
@@ -465,25 +478,20 @@ func handleAgilityCheck(gs *GameState) {
 	if critCheck == CritFail {
 		secondsConsumed += 3
 	}
-	if critCheck == CritSuccess {
+	if critCheck == CritSuccess && !stayInZone {
 		isBreakaway = true
 		gs.TriggerBreakaway()
 	}
 	gs.SetSecondsConsumed(uint16(secondsConsumed))
 	eventId := AgilityCheckID
-	_, nextZoneEnum := getZoneID(nextZone, gs.HomeTeamID, gs.AwayTeamID)
 	if defenseCheck {
 		defendingTeamID := getDefendingTeamID(uint(pc.TeamID), gs.HomeTeamID, gs.AwayTeamID)
 		defender := selectDefendingPlayer(gs, defendingTeamID)
 		if defender == nil {
 			fmt.Println("ERROR: Could not find defending player for agility check")
-			// Continue with the agility check without defense interference
 		} else {
 			diceRoll := util.GenerateIntFromRange(1, 20)
 			puckHandling := ToughReq + 1 + pc.HandlingMod
-			// if !gs.IsCollegeGame {
-			// 	puckHandling = ToughReq + pb.HandlingMod
-			// }
 			coinFlip := util.CoinFlip()
 			eventType := StickCheckEvent
 			if coinFlip == Heads {
@@ -524,9 +532,6 @@ func handleAgilityCheck(gs *GameState) {
 			}
 
 			// Apply defensive system bonuses to agility resolution in the neutral zone.
-			// The trap excels at denying zone entries through positioning; aggressive forecheck
-			// tightens skating lanes through pressure. Only applies in the neutral zone where
-			// these systems define their AgilityBonus values.
 			if gs.PuckLocation == NeutralZone {
 				isHomePossession := pc.TeamID == uint16(gs.HomeTeamID)
 				defenderPlaybook := gs.GetPlaybook(!isHomePossession)
@@ -542,23 +547,29 @@ func handleAgilityCheck(gs *GameState) {
 			puckHandling = math.Max(puckHandling, 1.0)
 
 			if float64(diceRoll) < puckHandling {
-				RecordPlay(gs, eventId, OffenseMovesUpID, nextZoneEnum, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, defender.ID, 0, isBreakaway)
-				gs.SetNewZone(nextZone)
+				if stayInZone {
+					RecordPlay(gs, eventId, CarrierKeepsPuckID, nextZoneEnum, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, defender.ID, 0, false)
+					gs.AddMomentum(0.25)
+				} else {
+					RecordPlay(gs, eventId, OffenseMovesUpID, nextZoneEnum, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, defender.ID, 0, isBreakaway)
+					gs.SetNewZone(nextZone)
+				}
 				return
 			} else {
 				RecordPlay(gs, eventId, DefenseStopAgilityID, 0, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, defender.ID, 0, false)
 				defender.AddDefensiveHit(coinFlip == Heads)
 				gs.SetPuckBearer(defender, false, false)
-				// Logger(defender.FirstName + " GETS THE PUCK FOR " + defender.Team + "!")
 				return
 			}
 		}
-
 	}
 
-	// Logger(pb.FirstName + " " + pb.LastName + " moves up to " + nextZone + "!")
-	// Move up zone
-	RecordPlay(gs, eventId, OffenseMovesUpID, uint8(nextZoneEnum), 0, 0, 0, 0, 0, false, pc.ID, 0, 0, 0, 0, isBreakaway)
+	if stayInZone {
+		RecordPlay(gs, eventId, CarrierKeepsPuckID, nextZoneEnum, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, 0, 0, false)
+		gs.AddMomentum(0.25)
+		return
+	}
+	RecordPlay(gs, eventId, OffenseMovesUpID, nextZoneEnum, 0, 0, 0, 0, 0, false, pc.ID, 0, 0, 0, 0, isBreakaway)
 	gs.SetNewZone(nextZone)
 }
 
@@ -1831,4 +1842,24 @@ func (gs *GameState) UpdatePuckBattleState(contested []*GamePlayer) {
 func (gs *GameState) ClearPuckBattleState() {
 	gs.PuckState = PuckStateClear
 	gs.ContestedPlayers = []*GamePlayer{}
+}
+
+// handleCoveredPuck manages scenarios where goalie covers the puck.
+// Fixed internally per lead-dev guidance; currently superseded by handleGoalieCover.
+func handleCoveredPuck(gs *GameState, goalie *GamePlayer) {
+	gs.PuckState = PuckStateCovered
+	gs.ContestedPlayers = []*GamePlayer{}
+
+	secondsConsumed := util.GenerateIntFromRange(3, 6)
+	gs.SetSecondsConsumed(uint16(secondsConsumed))
+
+	goalieID := uint(0)
+	if goalie != nil {
+		goalieID = goalie.ID
+	}
+	RecordPlay(gs, FaceoffID, GoalieHoldID, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, goalieID, false)
+
+	gs.SetFaceoffOnCenterIce(false)
+	gs.SetPuckBearer(&GamePlayer{}, false, false)
+	HandleFaceoff(gs)
 }
