@@ -203,6 +203,60 @@ func turnoverPressure(offense, defense structs.ZoneModifiers) int {
 	return int(defense.TurnoverChance) - int(offense.TurnoverChance)
 }
 
+func defendingEffectiveIntensity(gs *GameState) uint8 {
+	if gs == nil || gs.PuckCarrier == nil || gs.PuckCarrier.TeamID == 0 {
+		return 5
+	}
+	defendingIsHome := gs.PuckCarrier.TeamID != uint16(gs.HomeTeamID)
+	gp := gs.GetPlaybook(defendingIsHome).Gameplan
+	_, _, _, defInt := resolveEffectiveSystems(gs, gp, defendingIsHome)
+	if defInt == 0 {
+		return 5
+	}
+	return defInt
+}
+
+func zonePenaltyWeight(gs *GameState) float64 {
+	defInt := defendingEffectiveIntensity(gs)
+	weight := 0.25
+	if defInt > 5 {
+		weight += float64(defInt-5) * 0.06
+	}
+	return weight
+}
+
+func lineFatigueMultiplier(ls LineStrategy) float64 {
+	if ls.TotalStamina <= 0 {
+		return 1.0
+	}
+	ratio := float64(ls.CurrentStamina) / float64(ls.TotalStamina)
+	if ratio <= 0.10 {
+		return 0.85
+	}
+	if ratio < 0.35 {
+		return 0.92
+	}
+	return 1.0
+}
+
+func teamFatigueMultiplier(gs *GameState, isHome bool) float64 {
+	fwd, hasFwd := safeGetLineStrategy(gs, isHome, 1)
+	def, hasDef := safeGetLineStrategy(gs, isHome, 2)
+	sum, count := 0.0, 0
+	if hasFwd {
+		sum += lineFatigueMultiplier(fwd)
+		count++
+	}
+	if hasDef {
+		sum += lineFatigueMultiplier(def)
+		count++
+	}
+	if count == 0 {
+		return 1.0
+	}
+	return sum / float64(count)
+}
+
 // ApplySystemModifiersToEventWeights adjusts event weights based on systems
 func ApplySystemModifiersToEventWeights(gs *GameState, eventWeights *EventWeights) {
 	isHomePossession := gs.PuckCarrier.TeamID == uint16(gs.HomeTeamID)
@@ -235,17 +289,47 @@ func ApplySystemModifiersToEventWeights(gs *GameState, eventWeights *EventWeight
 		int(defenderZoneModifiers.StickCheckBonus)+turnoverPressure(zoneModifiers, defenderZoneModifiers))
 	eventWeights.BodyCheckWeight = max(1, eventWeights.BodyCheckWeight+int(defenderZoneModifiers.BodyCheckBonus))
 
-	// Apply PowerPlayModifier / PenaltyKillModifier during uneven-strength special teams play.
+	// Apply PowerPlayModifier / PenaltyKillModifier and structural 5-on-4 advantage during uneven-strength play.
 	if gs.IsPowerPlay && gs.PowerPlayTeamID != 0 {
 		if uint(gs.PuckCarrier.TeamID) == gs.PowerPlayTeamID {
 			if eventWeights.ShotWeight > 0 {
-				eventWeights.ShotWeight = max(1, eventWeights.ShotWeight+int(offMods.PowerPlayModifier))
+				eventWeights.ShotWeight = max(1, eventWeights.ShotWeight+4+int(offMods.PowerPlayModifier))
 			}
 			if eventWeights.PassWeight > 0 {
-				eventWeights.PassWeight = max(1, eventWeights.PassWeight+int(offMods.PowerPlayModifier))
+				eventWeights.PassWeight = max(1, eventWeights.PassWeight+5+int(offMods.PowerPlayModifier))
 			}
-			eventWeights.StickCheckWeight = max(1, eventWeights.StickCheckWeight+int(defMods.PenaltyKillModifier))
+			eventWeights.StickCheckWeight = max(1, (eventWeights.StickCheckWeight*2)/3+int(defMods.PenaltyKillModifier))
+			eventWeights.BodyCheckWeight = max(1, (eventWeights.BodyCheckWeight*2)/3)
+		} else {
+			// Shorthanded PK team carrying the puck faces 5 defenders vs 4 attackers.
+			if eventWeights.ShotWeight > 0 {
+				eventWeights.ShotWeight = max(1, (eventWeights.ShotWeight*2)/3)
+			}
+			if eventWeights.AgilityWeight > 0 {
+				eventWeights.AgilityWeight = max(1, (eventWeights.AgilityWeight*3)/4)
+			}
+			eventWeights.StickCheckWeight = max(1, (eventWeights.StickCheckWeight*4)/3)
+			eventWeights.BodyCheckWeight = max(1, (eventWeights.BodyCheckWeight*4)/3)
 		}
+	}
+
+	// Apply shift fatigue penalties if active lines dip below 35% stamina (e.g. from high intensity).
+	offFatigue := teamFatigueMultiplier(gs, isHomePossession)
+	defFatigue := teamFatigueMultiplier(gs, !isHomePossession)
+	if offFatigue < 1.0 {
+		if eventWeights.ShotWeight > 0 {
+			eventWeights.ShotWeight = max(1, int(float64(eventWeights.ShotWeight)*offFatigue))
+		}
+		if eventWeights.PassWeight > 0 {
+			eventWeights.PassWeight = max(1, int(float64(eventWeights.PassWeight)*offFatigue))
+		}
+		if eventWeights.AgilityWeight > 0 {
+			eventWeights.AgilityWeight = max(1, int(float64(eventWeights.AgilityWeight)*offFatigue))
+		}
+	}
+	if defFatigue < 1.0 {
+		eventWeights.StickCheckWeight = max(1, int(float64(eventWeights.StickCheckWeight)*defFatigue))
+		eventWeights.BodyCheckWeight = max(1, int(float64(eventWeights.BodyCheckWeight)*defFatigue))
 	}
 
 	eventWeights.TotalWeight = eventWeights.ShotWeight + eventWeights.PassWeight + eventWeights.PassBackWeight +

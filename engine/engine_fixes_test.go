@@ -22,9 +22,20 @@ func TestCalculatePenaltyChanceCanTrigger(t *testing.T) {
 	if hits == 0 {
 		t.Fatal("CalculatePenaltyChance never triggered in 100,000 trials")
 	}
-	// Expected ~100 hits (0.1%); allow generous statistical bounds [50, 175].
-	if hits < 50 || hits > 175 {
-		t.Fatalf("CalculatePenaltyChance hit count %d out of expected ~100 range", hits)
+	// Expected ~300 hits (0.30% at neutral intensity 5); allow generous statistical bounds [220, 400].
+	if hits < 220 || hits > 400 {
+		t.Fatalf("CalculatePenaltyChance hit count %d out of expected ~300 range", hits)
+	}
+
+	// Verify higher intensity (> 5) measurably raises check penalty risk.
+	highHits := 0
+	for i := 0; i < trials; i++ {
+		if CalculatePenaltyChanceForIntensity(10) {
+			highHits++
+		}
+	}
+	if highHits <= hits {
+		t.Fatalf("expected intensity 10 penalty hits (%d) > neutral intensity 5 (%d)", highHits, hits)
 	}
 }
 
@@ -570,9 +581,9 @@ func TestMatchPenaltyAndSpecialTeamsModifiers(t *testing.T) {
 	}
 	wPP := EventWeights{ShotWeight: 20, PassWeight: 15, StickCheckWeight: 15, BodyCheckWeight: 15}
 	ApplySystemModifiersToEventWeights(&gsPP, &wPP)
-	// Umbrella AGZ (+4 Shot, +5 Pass) + PP (+4 Shot, +4 Pass) => Shot=28, Pass=24
-	// Box DGZ (+4 Stick, +3 Body) + PK (+4 Stick) => Stick=23, Body=18
-	if wPP.ShotWeight != 28 || wPP.PassWeight != 24 || wPP.StickCheckWeight != 23 || wPP.BodyCheckWeight != 18 {
+	// Umbrella AGZ (+4 Shot, +5 Pass) + 5v4 base (+4 Shot, +5 Pass) + PP (+4 Shot, +4 Pass) => Shot=32, Pass=29
+	// Box DGZ (+4 Stick, +3 Body) with 4v5 scaling (*2/3) + PK (+4 Stick) => Stick=(15+4)*2/3+4=16, Body=(15+3)*2/3=12
+	if wPP.ShotWeight != 32 || wPP.PassWeight != 29 || wPP.StickCheckWeight != 16 || wPP.BodyCheckWeight != 12 {
 		t.Fatalf("unexpected PP/PK adjusted weights: %+v", wPP)
 	}
 }
@@ -789,5 +800,45 @@ func TestAGZAgilityAndCoveredPuckFixes(t *testing.T) {
 	}
 	if gsCover.PuckCarrier == nil || gsCover.PuckCarrier.ID == 0 {
 		t.Fatalf("expected HandleFaceoff inside handleCoveredPuck to award puck after cover")
+	}
+}
+
+func TestBalanceHRAPowerPlayPKSuppressionAndIntensityDownsides(t *testing.T) {
+	// 1. Softened HRA max penalty at 100% capacity is 4.0% (0.96 multiplier vs 0.85 prior).
+	awayMod := calculateAttributeModifier(80, ModifierFactor, false, 1.0)
+	if math.Abs(awayMod-8.0*0.96) > 1e-9 {
+		t.Fatalf("expected 4%% max HRA penalty (%.4f), got %.4f", 8.0*0.96, awayMod)
+	}
+
+	// 2. Intensity <= 5 drains 1 stamina/tick; intensity 10 drains faster (3.25/tick) and raises zonePenaltyWeight.
+	neutralLine := LineStrategy{TotalStamina: 100, CurrentStamina: 100}
+	highIntLine := LineStrategy{TotalStamina: 100, CurrentStamina: 100}
+	for i := 0; i < 20; i++ {
+		neutralLine.DecrementStaminaForIntensity(5)
+		highIntLine.DecrementStaminaForIntensity(10)
+	}
+	if neutralLine.CurrentStamina != 80 {
+		t.Fatalf("expected neutral intensity 5 to drain exactly 20 stamina over 20 ticks, got %d", neutralLine.CurrentStamina)
+	}
+	if highIntLine.CurrentStamina >= neutralLine.CurrentStamina {
+		t.Fatalf("expected intensity 10 (%d) to drain significantly more stamina than intensity 5 (%d)", highIntLine.CurrentStamina, neutralLine.CurrentStamina)
+	}
+
+	// 3. PK puck carrier faces 5-on-4 defense surge and offensive suppression.
+	pkCarrier := &GamePlayer{ID: 10, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	gsPKCarry := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, PuckCarrier: pkCarrier, PuckLocation: NeutralZone,
+		IsPowerPlay: true, PowerPlayTeamID: 2, // Away is on PP, Home is PK carrying puck
+		HomeStrategy: GamePlaybook{Gameplan: structs.BaseGameplan{OffensiveSystem: 1, OffensiveIntensity: 5}},
+		AwayStrategy: GamePlaybook{Gameplan: structs.BaseGameplan{DefensiveSystem: 1, DefensiveIntensity: 10}},
+	}
+	if zonePenaltyWeight(&gsPKCarry) <= zonePenaltyWeight(&GameState{}) {
+		t.Fatalf("expected high defending intensity 10 to raise zonePenaltyWeight above neutral")
+	}
+	wPK := EventWeights{ShotWeight: 12, PassWeight: 12, AgilityWeight: 12, StickCheckWeight: 15, BodyCheckWeight: 15}
+	ApplySystemModifiersToEventWeights(&gsPKCarry, &wPK)
+	// PP team defending should get boosted stick/body check weights (> 15) and PK carrier gets damped Agility.
+	if wPK.StickCheckWeight <= 15 || wPK.BodyCheckWeight <= 15 || wPK.AgilityWeight >= 15 {
+		t.Fatalf("expected 5-on-4 defending pressure and damped PK movement, got %+v", wPK)
 	}
 }

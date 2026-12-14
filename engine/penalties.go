@@ -2,8 +2,20 @@ package engine
 
 import util "github.com/CalebRose/SimHockey/_util"
 
+const (
+	baseCheckPenaltyChance = 0.30 // 0.30% at neutral intensity (5)
+)
+
 func CalculatePenaltyChance() bool {
-	chance := 0.1
+	return CalculatePenaltyChanceForIntensity(5)
+}
+
+// CalculatePenaltyChanceForIntensity scales penalty risk above neutral intensity (5).
+func CalculatePenaltyChanceForIntensity(intensity uint8) bool {
+	chance := baseCheckPenaltyChance
+	if intensity > 5 {
+		chance += float64(intensity-5) * 0.12
+	}
 	return util.GenerateFloatFromRange(0, 100) < chance
 }
 

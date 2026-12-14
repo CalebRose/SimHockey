@@ -232,8 +232,10 @@ func reduceTimeOnClock(gs *GameState) {
 }
 
 func handleLineups(gs *GameState) {
-	gs.HomeStrategy.HandleLineups(int(gs.SecondsConsumed), gs.IsPowerPlay)
-	gs.AwayStrategy.HandleLineups(int(gs.SecondsConsumed), gs.IsPowerPlay)
+	_, _, homeOffInt, homeDefInt := resolveEffectiveSystems(gs, gs.HomeStrategy.Gameplan, true)
+	_, _, awayOffInt, awayDefInt := resolveEffectiveSystems(gs, gs.AwayStrategy.Gameplan, false)
+	gs.HomeStrategy.HandleLineupsWithIntensity(int(gs.SecondsConsumed), gs.IsPowerPlay, homeOffInt, homeDefInt)
+	gs.AwayStrategy.HandleLineupsWithIntensity(int(gs.SecondsConsumed), gs.IsPowerPlay, awayOffInt, awayDefInt)
 }
 
 func (gs *GameState) SetSecondsConsumed(seconds uint16) {
@@ -922,11 +924,25 @@ func (gp *GamePlaybook) InitializeStamina() {
 }
 
 func (gp *GamePlaybook) HandleLineups(secondsConsumed int, isPowerPlay bool) {
+	gp.HandleLineupsWithIntensity(secondsConsumed, isPowerPlay, 5, 5)
+}
+
+func (gp *GamePlaybook) HandleLineupsWithIntensity(secondsConsumed int, isPowerPlay bool, offInt, defInt uint8) {
 	gp.ForwardShiftTimer += secondsConsumed
 	gp.DefenderShiftTimer += secondsConsumed
+
+	if offInt == 0 {
+		offInt = 5
+	}
+	if defInt == 0 {
+		defInt = 5
+	}
+	fwdInt := uint8((int(offInt)*2 + int(defInt) + 1) / 3)
+	defLineInt := uint8((int(defInt)*2 + int(offInt) + 1) / 3)
+
 	for idx := range gp.Forwards {
 		if idx == gp.CurrentForwards {
-			gp.Forwards[idx].DecrementStamina()
+			gp.Forwards[idx].DecrementStaminaForIntensity(fwdInt)
 			gp.Forwards[idx].HandleTimeOnIce(secondsConsumed)
 		} else {
 			gp.Forwards[idx].RecoverStaminaOffRink()
@@ -935,7 +951,7 @@ func (gp *GamePlaybook) HandleLineups(secondsConsumed int, isPowerPlay bool) {
 
 	for idx := range gp.Defenders {
 		if idx == gp.CurrentDefenders {
-			gp.Defenders[idx].DecrementStamina()
+			gp.Defenders[idx].DecrementStaminaForIntensity(defLineInt)
 			gp.Defenders[idx].HandleTimeOnIce(secondsConsumed)
 		} else {
 			gp.Defenders[idx].RecoverStaminaOffRink()
@@ -1001,6 +1017,7 @@ type LineStrategy struct {
 	TotalStamina            int
 	CurrentStamina          int
 	Threshold               int
+	staminaDrainCarry       float64
 }
 
 func (ls *LineStrategy) ReturnPlayerFromPowerPlay(playerID uint) {
@@ -1065,8 +1082,25 @@ func (ls *LineStrategy) RecoverStaminaOffRink() {
 }
 
 func (ls *LineStrategy) DecrementStamina() {
-	// Update CurrentStamina for lineup after decrement
-	ls.CurrentStamina -= 1
+	ls.DecrementStaminaForIntensity(5)
+}
+
+// DecrementStaminaForIntensity drains 1 stamina at neutral intensity (<=5)
+// and scales up shift drain above 5 (+0.45 per point above 5).
+func (ls *LineStrategy) DecrementStaminaForIntensity(intensity uint8) {
+	drain := 1.0
+	if intensity > 5 {
+		drain += float64(intensity-5) * 0.45
+	}
+	ls.staminaDrainCarry += drain
+	whole := int(ls.staminaDrainCarry)
+	ls.staminaDrainCarry -= float64(whole)
+	if whole > 0 {
+		ls.CurrentStamina -= whole
+		if ls.CurrentStamina < 0 {
+			ls.CurrentStamina = 0
+		}
+	}
 }
 
 func (ls *LineStrategy) HandleTimeOnIce(secondsConsumed int) {

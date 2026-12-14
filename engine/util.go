@@ -99,10 +99,10 @@ func PassPuckToPlayer(gs *GameState, players []*GamePlayer, CurrentZone string) 
 }
 
 func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string) uint {
-	// Apply temporary home ice advantage during weight calculation
+	// Apply modest home ice advantage during rebound weight calculation
 	for _, p := range players {
 		if uint(p.TeamID) == gs.HomeTeamID {
-			p.AgilityMod += 0.025 // Temporary home ice advantage
+			p.AgilityMod += 0.01
 		}
 	}
 
@@ -111,7 +111,7 @@ func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string) uint
 	// Restore original values
 	for _, p := range players {
 		if uint(p.TeamID) == gs.HomeTeamID {
-			p.AgilityMod -= 0.025 // Restore original value
+			p.AgilityMod -= 0.01
 		}
 	}
 
@@ -411,7 +411,7 @@ func calculateAttributeModifier(attribute, scaleFactor float64, isHome bool, hra
 	hraMod := 1.0
 	penalty := 0.0
 	if !isHome {
-		penalty = 0.03 + (0.12 * hra)
+		penalty = 0.005 + (0.035 * hra)
 		hraMod = hraMod - penalty
 	}
 	// return scaleFactor * math.Log(float64(attribute)+1)

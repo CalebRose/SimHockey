@@ -83,7 +83,7 @@ func handleOffensiveGoalZoneEvents(gs *GameState) {
 	passCheckCutoff := agilityCutoff + float64(pass)
 	passBackCheckCutoff := passCheckCutoff + float64(passBack)
 	shotCutoff := passBackCheckCutoff + float64(slapshot)
-	penaltyCutoff := shotCutoff + 0.1
+	penaltyCutoff := shotCutoff + zonePenaltyWeight(gs)
 	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
@@ -123,7 +123,7 @@ func handleOffensiveZoneEvents(gs *GameState) {
 	longPassCheckCutoff := passCheckCutoff + float64(longPass)
 	agilityCutoff := longPassCheckCutoff + float64(agility)
 	wristshotCutoff := agilityCutoff + float64(wristshot)
-	penaltyCutoff := wristshotCutoff + 0.1
+	penaltyCutoff := wristshotCutoff + zonePenaltyWeight(gs)
 	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
@@ -181,7 +181,7 @@ func handleDefensiveGoalZoneEvents(gs *GameState) {
 	passCheckCutoff := bodyCheckCutoff + float64(pass)
 	longPassCheckCutoff := passCheckCutoff + float64(longPass)
 	agilityCutoff := longPassCheckCutoff + float64(agility)
-	penaltyCutoff := agilityCutoff + 0.1
+	penaltyCutoff := agilityCutoff + zonePenaltyWeight(gs)
 	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= faceoffCutoff {
 		handleGoalieCover(gs, pc, isHome)
@@ -291,7 +291,7 @@ func handleDefensiveZoneEvents(gs *GameState) {
 	passCheckCutoff := bodyCheckCutoff + float64(pass)
 	passBackCheckCutoff := passCheckCutoff + float64(passBack) // Do not include. There should be no reason that a team passes backwards.
 	agilityCutoff := passBackCheckCutoff + float64(agility)
-	penaltyCutoff := agilityCutoff + 0.1
+	penaltyCutoff := agilityCutoff + zonePenaltyWeight(gs)
 	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
@@ -329,7 +329,7 @@ func handleNeutralZoneEvents(gs *GameState) {
 	bodyCheckCutoff := stickCheckCutoff + float64(bodyCheck)
 	passCheckCutoff := bodyCheckCutoff + float64(pass)
 	agilityCutoff := passCheckCutoff + float64(agility)
-	penaltyCutoff := agilityCutoff + 0.1
+	penaltyCutoff := agilityCutoff + zonePenaltyWeight(gs)
 	dr := util.GenerateFloatFromRange(0, penaltyCutoff)
 	if dr <= stickCheckCutoff {
 		handleDefenseCheck(gs, true)
@@ -365,7 +365,7 @@ func handleDefenseCheck(gs *GameState, isStickCheck bool) {
 	}
 	secondsConsumed := util.GenerateIntFromRange(2, 4)
 	gs.SetSecondsConsumed(uint16(secondsConsumed))
-	chance := CalculatePenaltyChance()
+	chance := CalculatePenaltyChanceForIntensity(defendingEffectiveIntensity(gs))
 	if chance {
 		shouldReturn := handlePenalty(gs, !isStickCheck, defender, eventID, pc.ID)
 		if shouldReturn {
@@ -1211,6 +1211,13 @@ func HandleShot(gs *GameState, isCloseShot bool) {
 	}
 
 	shotBonus := calculateMomentumShotBonus(float64(pb.OneTimerMod), gs.Momentum)
+	if gs.IsPowerPlay && gs.PowerPlayTeamID != 0 {
+		if uint(pb.TeamID) == gs.PowerPlayTeamID {
+			shotBonus += 0.85 // 5-on-4 man-advantage screen & shooting lane
+		} else {
+			shotBonus -= 0.75 // 4-on-5 shorthanded rush pressure
+		}
+	}
 	telemetry.ShotQualityChecked = true
 	telemetry.ShotBonus = shotBonus
 	shotAttempt := CalculateShot(power,
