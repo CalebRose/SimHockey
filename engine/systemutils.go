@@ -92,7 +92,19 @@ func turnoverPressure(offense, defense structs.ZoneModifiers) int {
 
 // ApplySystemModifiersToEventWeights adjusts event weights based on systems
 func ApplySystemModifiersToEventWeights(gs *GameState, eventWeights *EventWeights) {
-	zoneModifiers, defenderZoneModifiers := getPossessionZoneModifiers(gs)
+	isHomePossession := gs.PuckCarrier.TeamID == uint16(gs.HomeTeamID)
+	homeMods, awayMods := GetSystemModifiersForZone(gs, isHomePossession, gs.PuckLocation)
+	var offMods, defMods structs.SystemModifiers
+	var zoneModifiers, defenderZoneModifiers structs.ZoneModifiers
+	if isHomePossession {
+		offMods, defMods = homeMods, awayMods
+		zoneModifiers = GetZoneModifiersForEvent(homeMods, gs.PuckLocation, true)
+		defenderZoneModifiers = GetZoneModifiersForEvent(awayMods, gs.PuckLocation, false)
+	} else {
+		offMods, defMods = awayMods, homeMods
+		zoneModifiers = GetZoneModifiersForEvent(awayMods, gs.PuckLocation, false)
+		defenderZoneModifiers = GetZoneModifiersForEvent(homeMods, gs.PuckLocation, true)
+	}
 
 	// Apply zone-specific bonuses to event weights.
 	// Defensive PassBonus and AgilityBonus restrict opponent passing/skating lanes (subtracted from offense).
@@ -109,6 +121,20 @@ func ApplySystemModifiersToEventWeights(gs *GameState, eventWeights *EventWeight
 	eventWeights.StickCheckWeight = max(1, eventWeights.StickCheckWeight+
 		int(defenderZoneModifiers.StickCheckBonus)+turnoverPressure(zoneModifiers, defenderZoneModifiers))
 	eventWeights.BodyCheckWeight = max(1, eventWeights.BodyCheckWeight+int(defenderZoneModifiers.BodyCheckBonus))
+
+	// Apply PowerPlayModifier / PenaltyKillModifier during uneven-strength special teams play.
+	if gs.IsPowerPlay && gs.PowerPlayTeamID != 0 {
+		if uint(gs.PuckCarrier.TeamID) == gs.PowerPlayTeamID {
+			if eventWeights.ShotWeight > 0 {
+				eventWeights.ShotWeight = max(1, eventWeights.ShotWeight+int(offMods.PowerPlayModifier))
+			}
+			if eventWeights.PassWeight > 0 {
+				eventWeights.PassWeight = max(1, eventWeights.PassWeight+int(offMods.PowerPlayModifier))
+			}
+			eventWeights.StickCheckWeight = max(1, eventWeights.StickCheckWeight+int(defMods.PenaltyKillModifier))
+		}
+	}
+
 	eventWeights.TotalWeight = eventWeights.ShotWeight + eventWeights.PassWeight + eventWeights.PassBackWeight +
 		eventWeights.LongPassWeight + eventWeights.AgilityWeight +
 		eventWeights.StickCheckWeight + eventWeights.BodyCheckWeight + 1

@@ -383,7 +383,7 @@ type BasePlayer struct {
 	GoalieVision         uint8 // Goalkeepers' vision
 	GoalieReboundControl uint8 // Ability to control a rebound
 	Discipline           uint8 // Ability to not foul out
-	Aggression           uint8 // Ability to avoid fights. Lower the number == more likely to cause fights
+	Aggression           uint8 // Higher the number == more likely to draw physical/fighting penalties (checked via Aggression >= p.AggressionReq)
 	Stamina              uint8 // Endurance in a game
 	GoalieStamina        uint8 // The Current stamina for a goalie
 	InjuryRating         uint8 // How likely the player doesn't get injured in a game

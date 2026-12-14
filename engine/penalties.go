@@ -7,15 +7,34 @@ func CalculatePenaltyChance() bool {
 	return util.GenerateFloatFromRange(0, 100) < chance
 }
 
+func recordPenaltyMinutes(gs *GameState, player *GamePlayer, minutes int) {
+	if minutes <= 0 || player == nil {
+		return
+	}
+	player.AddPenaltyTime(minutes)
+	if player.TeamID == uint16(gs.HomeTeamID) {
+		gs.HomeTeamStats.AddPenaltyTime(minutes)
+	} else {
+		gs.AwayTeamStats.AddPenaltyTime(minutes)
+	}
+}
+
 func ApplyPenalty(gs *GameState, penalty Penalty, player *GamePlayer) {
 	switch penalty.Severity {
 	case MinorPenalty:
 		HandlePenaltyLogic(gs, penalty, 120, player) // 2 minutes
 	case MajorPenalty:
 		HandlePenaltyLogic(gs, penalty, 300, player) // 5 minutes
+	case Misconduct:
+		recordPenaltyMinutes(gs, player, 10)
 	case GameMisconduct:
+		recordPenaltyMinutes(gs, player, 10)
+		player.GoToPenaltyBox(true)
 		RemovePlayerFromGame(gs, player)
 	case MatchPenalty:
+		// Match penalty: 5-minute major power play + ejection (10 total PIM)
+		HandlePenaltyLogic(gs, penalty, 300, player)
+		recordPenaltyMinutes(gs, player, 5)
 		RemovePlayerFromGame(gs, player)
 	}
 
@@ -24,19 +43,12 @@ func ApplyPenalty(gs *GameState, penalty Penalty, player *GamePlayer) {
 }
 
 func HandlePenaltyLogic(gs *GameState, penalty Penalty, duration int, player *GamePlayer) {
-	// Put Player into Penalty Box
-	player.GoToPenaltyBox(penalty.PenaltyType > 2)
+	// Put Player into Penalty Box (permanent ejection on Game Misconduct / Match Penalty)
+	isEjection := penalty.Severity == GameMisconduct || penalty.Severity == MatchPenalty
+	player.GoToPenaltyBox(isEjection)
 
 	// Record actual penalty minutes on player and team stats
-	penaltyMinutes := duration / 60
-	if penaltyMinutes > 0 {
-		player.AddPenaltyTime(penaltyMinutes)
-		if player.TeamID == uint16(gs.HomeTeamID) {
-			gs.HomeTeamStats.AddPenaltyTime(penaltyMinutes)
-		} else {
-			gs.AwayTeamStats.AddPenaltyTime(penaltyMinutes)
-		}
-	}
+	recordPenaltyMinutes(gs, player, duration/60)
 
 	// Set Gamestate duration and power play team
 	powerPlayTeamID := gs.HomeTeamID
@@ -51,25 +63,21 @@ func HandlePenaltyLogic(gs *GameState, penalty Penalty, duration int, player *Ga
 	gs.SetPowerPlayWithSlot(duration, int(powerPlayTeamID), penalty, positionSlot)
 }
 
-func HandleFight(gs *GameState) {
-
-}
-
 func RemovePlayerFromGame(gs *GameState, player *GamePlayer) {
 	isHome := player.TeamID == uint16(gs.HomeTeamID)
-	hasSubstitutablePlayers := true
 	benchPlayers := 0
-	// Check for benchable players
 	if isHome {
-		gs.HomeStrategy.AddPlayerToInjuredPlayerList(player)
 		benchPlayers = len(gs.HomeStrategy.BenchPlayers)
 	} else {
-		gs.AwayStrategy.AddPlayerToInjuredPlayerList(player)
 		benchPlayers = len(gs.AwayStrategy.BenchPlayers)
 	}
-	hasSubstitutablePlayers = benchPlayers > 0
 
-	if hasSubstitutablePlayers {
+	if benchPlayers > 0 {
+		if isHome {
+			gs.HomeStrategy.AddPlayerToInjuredPlayerList(player)
+		} else {
+			gs.AwayStrategy.AddPlayerToInjuredPlayerList(player)
+		}
 		gs.RemovePlayerFromLine(isHome, player.ID)
 	}
 }

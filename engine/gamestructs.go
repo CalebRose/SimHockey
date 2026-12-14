@@ -55,6 +55,8 @@ type GameState struct {
 	zeroPassShotStreaks   map[uint16]uint
 	pendingGoalieDecision *goalieSaveDecision
 	clutchActive          bool
+	homeGoalScorers       []*GamePlayer
+	awayGoalScorers       []*GamePlayer
 }
 
 type PowerPlayState struct {
@@ -411,17 +413,39 @@ func (gs *GameState) CalculateWinner() {
 		gs.HomeTeamWin = true
 		if homeGoalie != nil {
 			homeGoalie.Stats.AddGameResult(true)
+			if gs.AwayTeamScore == 0 && !gs.IsOvertimeShootout {
+				homeGoalie.AddShutout()
+				gs.HomeTeamStats.AddShutout()
+			}
 		}
 		if awayGoalie != nil {
-			awayGoalie.Stats.AddGameResult(false)
+			awayGoalie.AddGoalieStat(2, gs.IsOvertime)
+		}
+		// Credit Game-Winning Goal (non-shootout wins only)
+		if !gs.IsOvertimeShootout {
+			gwgIdx := int(gs.AwayTeamScore)
+			if gwgIdx >= 0 && gwgIdx < len(gs.homeGoalScorers) && gs.homeGoalScorers[gwgIdx] != nil {
+				gs.homeGoalScorers[gwgIdx].Stats.GameWinningGoals++
+			}
 		}
 	} else if (gs.AwayTeamScore > gs.HomeTeamScore) || gs.AwayTeamShootoutScore > gs.HomeTeamShootoutScore {
 		gs.AwayTeamWin = true
 		if awayGoalie != nil {
 			awayGoalie.Stats.AddGameResult(true)
+			if gs.HomeTeamScore == 0 && !gs.IsOvertimeShootout {
+				awayGoalie.AddShutout()
+				gs.AwayTeamStats.AddShutout()
+			}
 		}
 		if homeGoalie != nil {
-			homeGoalie.Stats.AddGameResult(false)
+			homeGoalie.AddGoalieStat(2, gs.IsOvertime)
+		}
+		// Credit Game-Winning Goal (non-shootout wins only)
+		if !gs.IsOvertimeShootout {
+			gwgIdx := int(gs.HomeTeamScore)
+			if gwgIdx >= 0 && gwgIdx < len(gs.awayGoalScorers) && gs.awayGoalScorers[gwgIdx] != nil {
+				gs.awayGoalScorers[gwgIdx].Stats.GameWinningGoals++
+			}
 		}
 	} else {
 		gs.TieGame = true
@@ -445,10 +469,12 @@ func (gs *GameState) IncrementScore(isHome bool) {
 	isShorthandedGoal := gs.IsPowerPlay && gs.PowerPlayTeamID != 0 && gs.PowerPlayTeamID != scoringTeamID
 	if isHome {
 		gs.HomeTeamScore += 1
+		gs.homeGoalScorers = append(gs.homeGoalScorers, gs.PuckCarrier)
 		gs.HomeTeamStats.AddShot(true, isEvenStrength, isPowerPlayGoal, isShorthandedGoal, gs.Period > 3, gs.Period)
 		gs.AwayTeamStats.AddShotAgainst(true)
 	} else {
 		gs.AwayTeamScore += 1
+		gs.awayGoalScorers = append(gs.awayGoalScorers, gs.PuckCarrier)
 		gs.AwayTeamStats.AddShot(true, isEvenStrength, isPowerPlayGoal, isShorthandedGoal, gs.Period > 3, gs.Period)
 		gs.HomeTeamStats.AddShotAgainst(true)
 	}
@@ -575,6 +601,14 @@ type GamePlaybook struct {
 }
 
 func (gp *GamePlaybook) AddPlayerToInjuredPlayerList(player *GamePlayer) {
+	if player == nil || player.ID == 0 {
+		return
+	}
+	for _, existing := range gp.InjuredPlayers {
+		if existing != nil && existing.ID == player.ID {
+			return
+		}
+	}
 	gp.InjuredPlayers = append(gp.InjuredPlayers, player)
 }
 
@@ -677,41 +711,31 @@ func (gp *GamePlaybook) GetLineupType() int {
 }
 
 func (gp *GamePlaybook) filterOutPlayer(playerID uint) {
-	isForward := false
-
-	// Handle Forward Replacement
-	forwardIdx := gp.CurrentForwards
-	if playerIDInLineup(playerID, gp.Forwards[forwardIdx].Players) {
-		isForward = true
-		gp.Forwards[forwardIdx].Players = gp.handleLineReplacement(
-			gp.Forwards[forwardIdx].Players, playerID, 3, 1, Forward)
+	// Scan all forward lines (not just CurrentForwards) so a player removed after a shift change is still replaced.
+	for i := range gp.Forwards {
+		if playerIDInLineup(playerID, gp.Forwards[i].Players) {
+			gp.Forwards[i].Players = gp.handleLineReplacementAt(
+				i, gp.Forwards[i].Players, playerID, 3, 1, Forward)
+			return
+		}
 	}
 
-	// If the player was a forward, we don't need to process defenders
-	if isForward {
-		return
+	// Scan all defender lines
+	for i := range gp.Defenders {
+		if playerIDInLineup(playerID, gp.Defenders[i].Players) {
+			gp.Defenders[i].Players = gp.handleLineReplacementAt(
+				i, gp.Defenders[i].Players, playerID, 2, 2, Defender)
+			return
+		}
 	}
 
-	isDefender := false
-
-	// Handle Defender Replacement
-	defenderIdx := gp.CurrentDefenders
-	if playerIDInLineup(playerID, gp.Defenders[defenderIdx].Players) {
-		isDefender = true
-		gp.Defenders[defenderIdx].Players = gp.handleLineReplacement(
-			gp.Defenders[defenderIdx].Players, playerID, 2, 2, Defender)
-	}
-
-	if isDefender {
-		return
-	}
-
-	// Handle Goalie Replacement in case of injury
-	goalieIdx := gp.CurrentGoalie
-	if playerIDInLineup(playerID, gp.Goalies[goalieIdx].Players) {
-		// Goalie Replacement
-		gp.Goalies[goalieIdx].Players = gp.handleLineReplacement(
-			gp.Goalies[goalieIdx].Players, playerID, 1, 3, Goalie)
+	// Scan all goalie lines
+	for i := range gp.Goalies {
+		if playerIDInLineup(playerID, gp.Goalies[i].Players) {
+			gp.Goalies[i].Players = gp.handleLineReplacementAt(
+				i, gp.Goalies[i].Players, playerID, 1, 3, Goalie)
+			return
+		}
 	}
 }
 
@@ -739,6 +763,19 @@ func (gp *GamePlaybook) getPlayerPositionEnum(playerID uint, position string) ui
 }
 
 func (gp *GamePlaybook) handleLineReplacement(players []*GamePlayer, playerID, requiredCount, lineType uint, replacePos string) []*GamePlayer {
+	lineIdx := 0
+	switch lineType {
+	case 1:
+		lineIdx = gp.CurrentForwards
+	case 2:
+		lineIdx = gp.CurrentDefenders
+	case 3:
+		lineIdx = gp.CurrentGoalie
+	}
+	return gp.handleLineReplacementAt(lineIdx, players, playerID, requiredCount, lineType, replacePos)
+}
+
+func (gp *GamePlaybook) handleLineReplacementAt(lineIdx int, players []*GamePlayer, playerID, requiredCount, lineType uint, replacePos string) []*GamePlayer {
 	filteredPlayers, queue := filterOutPlayerFromLineup(players, playerID, lineType)
 
 	for len(filteredPlayers) < int(requiredCount) {
@@ -746,11 +783,28 @@ func (gp *GamePlaybook) handleLineReplacement(players []*GamePlayer, playerID, r
 
 		// Check if a substitution ID exists for the current queue player
 		if queue.SubstitutionID > 0 {
-			nextLine := gp.getNextLine(lineType)
+			nextIdx := lineIdx + 1
+			var nextLine []*GamePlayer
+			switch lineType {
+			case 1:
+				if nextIdx < len(gp.Forwards) {
+					nextLine = gp.Forwards[nextIdx].Players
+				}
+			case 2:
+				if nextIdx < len(gp.Defenders) {
+					nextLine = gp.Defenders[nextIdx].Players
+				}
+			}
 			subQueue := GetPlayerFromLine(queue.SubstitutionID, nextLine)
-			if subQueue.Player != nil && subQueue.Player.ID > 0 && !subQueue.Player.IsInjured && !subQueue.Player.IsOut {
-				// Use the designated substitute and chain their substituteID for the next iteration
+			if subQueue.Player != nil && subQueue.Player.ID > 0 && !subQueue.Player.IsInjured && !subQueue.Player.IsOut && !playerIDInLineup(subQueue.Player.ID, filteredPlayers) {
+				// Promote the designated substitute and cascade replacement on the lower line so they are never duplicated across two lines.
 				replacement = subQueue.Player
+				switch lineType {
+				case 1:
+					gp.Forwards[nextIdx].Players = gp.handleLineReplacementAt(nextIdx, gp.Forwards[nextIdx].Players, replacement.ID, requiredCount, lineType, replacePos)
+				case 2:
+					gp.Defenders[nextIdx].Players = gp.handleLineReplacementAt(nextIdx, gp.Defenders[nextIdx].Players, replacement.ID, requiredCount, lineType, replacePos)
+				}
 				queue = subQueue
 			} else {
 				// Designated substitute is unavailable; fall back to the bench
@@ -778,8 +832,8 @@ func (gp *GamePlaybook) ScrubInjuredPlayersFromLineups() {
 			if player, ok := gp.RosterMap[pid]; ok {
 				gp.AddPlayerToInjuredPlayerList(player)
 			}
-			gp.Forwards[i].Players = gp.handleLineReplacement(
-				gp.Forwards[i].Players, pid, 3, 1, Forward)
+			gp.Forwards[i].Players = gp.handleLineReplacementAt(
+				i, gp.Forwards[i].Players, pid, 3, 1, Forward)
 		}
 	}
 
@@ -789,8 +843,8 @@ func (gp *GamePlaybook) ScrubInjuredPlayersFromLineups() {
 			if player, ok := gp.RosterMap[pid]; ok {
 				gp.AddPlayerToInjuredPlayerList(player)
 			}
-			gp.Defenders[i].Players = gp.handleLineReplacement(
-				gp.Defenders[i].Players, pid, 2, 2, Defender)
+			gp.Defenders[i].Players = gp.handleLineReplacementAt(
+				i, gp.Defenders[i].Players, pid, 2, 2, Defender)
 		}
 	}
 
@@ -800,8 +854,8 @@ func (gp *GamePlaybook) ScrubInjuredPlayersFromLineups() {
 			if player, ok := gp.RosterMap[pid]; ok {
 				gp.AddPlayerToInjuredPlayerList(player)
 			}
-			gp.Goalies[i].Players = gp.handleLineReplacement(
-				gp.Goalies[i].Players, pid, 1, 3, Goalie)
+			gp.Goalies[i].Players = gp.handleLineReplacementAt(
+				i, gp.Goalies[i].Players, pid, 1, 3, Goalie)
 		}
 	}
 }

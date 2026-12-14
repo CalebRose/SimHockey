@@ -448,3 +448,174 @@ func TestSituationalClutchActivatesRevertsAndNeverStacks(t *testing.T) {
 		t.Fatalf("playoff game did not activate clutch: active=%v PassMod=%v", gs.clutchActive, pClutch.PassMod)
 	}
 }
+
+func TestShutoutGWGAndGoalieOvertimeLosses(t *testing.T) {
+	p1 := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	p2 := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	p3 := &GamePlayer{ID: 3, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Forward}}
+	gHome := &GamePlayer{ID: 10, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Goalie}}
+	gAway := &GamePlayer{ID: 20, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Goalie}}
+
+	// Case 1: Home wins 2-0 shutout -> p1 gets GWG (1st goal), Home goalie & team get shutout.
+	gs := GameState{
+		HomeTeamID: 1, AwayTeamID: 2,
+		HomeStrategy: GamePlaybook{
+			Forwards:  []LineStrategy{{Players: []*GamePlayer{p1, p2}}},
+			Defenders: []LineStrategy{{}},
+			Goalies:   []LineStrategy{{Players: []*GamePlayer{gHome}}},
+		},
+		AwayStrategy: GamePlaybook{
+			Forwards:  []LineStrategy{{Players: []*GamePlayer{p3}}},
+			Defenders: []LineStrategy{{}},
+			Goalies:   []LineStrategy{{Players: []*GamePlayer{gAway}}},
+		},
+	}
+	gs.PuckCarrier = p1
+	gs.AssistingPlayer = &GamePlayer{}
+	gs.IncrementScore(true)
+	gs.PuckCarrier = p2
+	gs.AssistingPlayer = &GamePlayer{}
+	gs.IncrementScore(true)
+	gs.CalculateWinner()
+
+	if gs.HomeTeamStats.Shutouts != 1 || gHome.Stats.Shutouts != 1 {
+		t.Fatalf("expected shutout credited to team and goalie, got team=%d goalie=%d",
+			gs.HomeTeamStats.Shutouts, gHome.Stats.Shutouts)
+	}
+	if p1.Stats.GameWinningGoals != 1 || p2.Stats.GameWinningGoals != 0 {
+		t.Fatalf("expected p1 to get GWG (1st goal of 2-0), got p1=%d p2=%d",
+			p1.Stats.GameWinningGoals, p2.Stats.GameWinningGoals)
+	}
+
+	// Case 2: Overtime 2-1 win -> losing goalie gets OvertimeLosses=1, 2nd goal scorer gets GWG, no shutout.
+	p1OT := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	p2OT := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	p3OT := &GamePlayer{ID: 3, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Forward}}
+	gH2 := &GamePlayer{ID: 10, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Goalie}}
+	gA2 := &GamePlayer{ID: 20, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Goalie}}
+	gsOT := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, IsOvertime: true, Period: 4,
+		HomeStrategy: GamePlaybook{
+			Forwards:  []LineStrategy{{Players: []*GamePlayer{p1OT, p2OT}}},
+			Defenders: []LineStrategy{{}},
+			Goalies:   []LineStrategy{{Players: []*GamePlayer{gH2}}},
+		},
+		AwayStrategy: GamePlaybook{
+			Forwards:  []LineStrategy{{Players: []*GamePlayer{p3OT}}},
+			Defenders: []LineStrategy{{}},
+			Goalies:   []LineStrategy{{Players: []*GamePlayer{gA2}}},
+		},
+	}
+	gsOT.PuckCarrier = p1OT
+	gsOT.AssistingPlayer = &GamePlayer{}
+	gsOT.IncrementScore(true)
+	gsOT.PuckCarrier = p3OT
+	gsOT.AssistingPlayer = &GamePlayer{}
+	gsOT.IncrementScore(false)
+	gsOT.PuckCarrier = p2OT
+	gsOT.AssistingPlayer = &GamePlayer{}
+	gsOT.IncrementScore(true)
+	gsOT.CalculateWinner()
+
+	if gA2.Stats.OvertimeLosses != 1 || gA2.Stats.GoalieLosses != 1 {
+		t.Fatalf("expected away goalie OTL=1 Losses=1, got OTL=%d Losses=%d", gA2.Stats.OvertimeLosses, gA2.Stats.GoalieLosses)
+	}
+	if p2OT.Stats.GameWinningGoals != 1 || p1OT.Stats.GameWinningGoals != 0 {
+		t.Fatalf("expected p2OT to get GWG (2nd goal of 2-1), got p1=%d p2=%d", p1OT.Stats.GameWinningGoals, p2OT.Stats.GameWinningGoals)
+	}
+	if gH2.Stats.Shutouts != 0 {
+		t.Fatalf("expected no shutout in 2-1 game, got %d", gH2.Stats.Shutouts)
+	}
+}
+
+func TestMatchPenaltyAndSpecialTeamsModifiers(t *testing.T) {
+	f1 := &GamePlayer{ID: 1, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	f2 := &GamePlayer{ID: 2, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	f3 := &GamePlayer{ID: 3, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	bench := &GamePlayer{ID: 4, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+
+	gs := GameState{
+		HomeTeamID: 1, AwayTeamID: 2,
+		HomeStrategy: GamePlaybook{
+			Forwards:     []LineStrategy{{Players: []*GamePlayer{f1, f2, f3}}},
+			Defenders:    []LineStrategy{{}},
+			BenchPlayers: []*GamePlayer{bench},
+		},
+		AwayStrategy: GamePlaybook{
+			Forwards:  []LineStrategy{{}},
+			Defenders: []LineStrategy{{}},
+		},
+	}
+	matchPen := Penalty{PenaltyID: 2, Severity: MatchPenalty, PenalizedPlayerID: f1.ID, PenalizedPlayerPosition: Forward}
+	ApplyPenalty(&gs, matchPen, f1)
+
+	if f1.Stats.PenaltyMinutes != 10 || gs.HomeTeamStats.PenaltyMinutes != 10 {
+		t.Fatalf("expected 10 PIM for match penalty, got player=%d team=%d", f1.Stats.PenaltyMinutes, gs.HomeTeamStats.PenaltyMinutes)
+	}
+	if !gs.IsPowerPlay || gs.PowerPlayTeamID != 2 || len(gs.ActivePowerPlays) != 1 || gs.ActivePowerPlays[0].PowerPlayTime != 300 {
+		t.Fatalf("expected 5-minute power play for Away on Home match penalty, got PP=%v team=%d active=%+v",
+			gs.IsPowerPlay, gs.PowerPlayTeamID, gs.ActivePowerPlays)
+	}
+	if !f1.ForcedOut || len(gs.HomeStrategy.InjuredPlayers) != 1 {
+		t.Fatalf("expected ejected player ForcedOut=true and moved to InjuredPlayers")
+	}
+
+	// Verify PowerPlayModifier (Umbrella +4 at int 5) and PenaltyKillModifier (Box +4 at int 5) apply on PP
+	ppShooter := &GamePlayer{ID: 20, BasePlayer: structs.BasePlayer{TeamID: 2, Position: Forward}}
+	gsPP := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, PuckCarrier: ppShooter, PuckLocation: HomeGoal,
+		IsPowerPlay: true, PowerPlayTeamID: 2,
+		HomeStrategy: GamePlaybook{Gameplan: structs.BaseGameplan{DefensiveSystem: uint8(structs.DefensiveBox), DefensiveIntensity: 5}},
+		AwayStrategy: GamePlaybook{Gameplan: structs.BaseGameplan{OffensiveSystem: uint8(structs.OffensiveUmbrella), OffensiveIntensity: 5}},
+	}
+	wPP := EventWeights{ShotWeight: 20, PassWeight: 15, StickCheckWeight: 15, BodyCheckWeight: 15}
+	ApplySystemModifiersToEventWeights(&gsPP, &wPP)
+	// Umbrella AGZ (+4 Shot, +5 Pass) + PP (+4 Shot, +4 Pass) => Shot=28, Pass=24
+	// Box DGZ (+4 Stick, +3 Body) + PK (+4 Stick) => Stick=23, Body=18
+	if wPP.ShotWeight != 28 || wPP.PassWeight != 24 || wPP.StickCheckWeight != 23 || wPP.BodyCheckWeight != 18 {
+		t.Fatalf("unexpected PP/PK adjusted weights: %+v", wPP)
+	}
+}
+
+func TestLineReplacementCascadesWithoutDuplicatePlayers(t *testing.T) {
+	f1a := &GamePlayer{ID: 101, SubstituteID: 201, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Center}}
+	f1b := &GamePlayer{ID: 102, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	f1c := &GamePlayer{ID: 103, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	f2a := &GamePlayer{ID: 201, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Center}}
+	f2b := &GamePlayer{ID: 202, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	f2c := &GamePlayer{ID: 203, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+	bench := &GamePlayer{ID: 301, BasePlayer: structs.BasePlayer{TeamID: 1, Position: Forward}}
+
+	gp := GamePlaybook{
+		CurrentForwards: 1, // Line 2 currently active while Line 1 player is removed
+		Forwards: []LineStrategy{
+			{Players: []*GamePlayer{f1a, f1b, f1c}},
+			{Players: []*GamePlayer{f2a, f2b, f2c}},
+		},
+		BenchPlayers: []*GamePlayer{bench},
+	}
+
+	gp.filterOutPlayer(f1a.ID)
+
+	seen := map[uint]int{}
+	for _, line := range gp.Forwards {
+		if len(line.Players) != 3 {
+			t.Fatalf("expected 3 forwards on every line, got %d", len(line.Players))
+		}
+		for _, p := range line.Players {
+			seen[p.ID]++
+		}
+	}
+	if seen[f1a.ID] != 0 {
+		t.Fatalf("removed player %d still present in lines", f1a.ID)
+	}
+	if seen[f2a.ID] != 1 {
+		t.Fatalf("promoted substitute %d should appear exactly once across all lines, got %d", f2a.ID, seen[f2a.ID])
+	}
+	if seen[bench.ID] != 1 {
+		t.Fatalf("bench replacement %d should backfill line 2 exactly once, got %d", bench.ID, seen[bench.ID])
+	}
+	if len(gp.BenchPlayers) != 0 {
+		t.Fatalf("expected bench to be popped once, remaining=%d", len(gp.BenchPlayers))
+	}
+}

@@ -63,6 +63,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 	switch system {
 	case Offensive122Forecheck:
 		return SystemModifiers{
+			PowerPlayModifier: int8(1 * baseIntensity),
 			AttackingZone: ZoneModifiers{
 				ShotBonus:      int8(2 * baseIntensity),
 				PassBonus:      int8(3 * baseIntensity),
@@ -83,6 +84,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case Offensive212Forecheck:
 		return SystemModifiers{
+			PowerPlayModifier: int8(1 * baseIntensity),
 			AttackingZone: ZoneModifiers{
 				ShotBonus:       int8(4 * baseIntensity),
 				StickCheckBonus: int8(2 * baseIntensity), // Aggressive forechecking includes puck battles
@@ -105,6 +107,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case OffensiveCycleGame:
 		return SystemModifiers{
+			PowerPlayModifier: int8(3 * baseIntensity),
 			AttackingGoalZone: ZoneModifiers{
 				ShotBonus: int8(5 * baseIntensity),
 				PassBonus: int8(4 * baseIntensity),
@@ -124,6 +127,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case OffensiveQuickTransition:
 		return SystemModifiers{
+			PowerPlayModifier: int8(1 * baseIntensity),
 			NeutralZone: ZoneModifiers{
 				PassBonus:    int8(5 * baseIntensity),
 				AgilityBonus: int8(5 * baseIntensity),
@@ -143,6 +147,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case OffensiveCrashNet:
 		return SystemModifiers{
+			PowerPlayModifier: int8(3 * baseIntensity),
 			AttackingGoalZone: ZoneModifiers{
 				ShotBonus:      int8(6 * baseIntensity),
 				BodyCheckBonus: int8(3 * baseIntensity),  // Physical battles around the net
@@ -164,6 +169,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case Offensive113Forecheck:
 		return SystemModifiers{
+			PowerPlayModifier: int8(2 * baseIntensity),
 			AttackingZone: ZoneModifiers{
 				ShotBonus:      int8(6 * baseIntensity), // Heavy shot focus with 3 forwards
 				PassBonus:      int8(3 * baseIntensity),
@@ -183,6 +189,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case OffensiveUmbrella:
 		return SystemModifiers{
+			PowerPlayModifier: int8(4 * baseIntensity),
 			AttackingGoalZone: ZoneModifiers{
 				ShotBonus: int8(4 * baseIntensity), // Good shots from umbrella setup
 				PassBonus: int8(5 * baseIntensity), // Excellent passing in umbrella
@@ -202,6 +209,7 @@ func GetOffensiveSystemModifiers(system OffensiveSystemType, intensity uint8) Sy
 
 	case OffensiveEastWestMotion:
 		return SystemModifiers{
+			PowerPlayModifier: int8(2 * baseIntensity),
 			AttackingGoalZone: ZoneModifiers{
 				PassBonus:    int8(5 * baseIntensity), // Lots of lateral passing
 				AgilityBonus: int8(4 * baseIntensity), // Need agility for east-west movement
@@ -232,6 +240,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 	switch system {
 	case DefensiveManToMan:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(1 * baseIntensity),
 			DefendingZone: ZoneModifiers{
 				StickCheckBonus: int8(3 * baseIntensity),
 				BodyCheckBonus:  int8(5 * baseIntensity),
@@ -248,6 +257,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveNeutralTrap:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(2 * baseIntensity),
 			NeutralZone: ZoneModifiers{
 				StickCheckBonus: int8(5 * baseIntensity),
 				AgilityBonus:    int8(4 * baseIntensity),
@@ -267,6 +277,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveLeftWingLock:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(2 * baseIntensity),
 			DefendingZone: ZoneModifiers{
 				StickCheckBonus: int8(4 * baseIntensity),
 				BodyCheckBonus:  int8(3 * baseIntensity),
@@ -285,6 +296,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveAggressiveForecheck:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(-2 * baseIntensity),
 			AttackingZone: ZoneModifiers{
 				BodyCheckBonus:  int8(6 * baseIntensity),
 				StickCheckBonus: int8(4 * baseIntensity),
@@ -313,6 +325,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveCollapsing:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(3 * baseIntensity),
 			DefendingGoalZone: ZoneModifiers{
 				BodyCheckBonus:  int8(4 * baseIntensity),
 				StickCheckBonus: int8(3 * baseIntensity),
@@ -332,6 +345,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveBox:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(4 * baseIntensity),
 			DefendingGoalZone: ZoneModifiers{
 				StickCheckBonus: int8(4 * baseIntensity),
 				BodyCheckBonus:  int8(3 * baseIntensity),
@@ -348,6 +362,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveBalanced:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(1 * baseIntensity),
 			// Balanced system - slight bonuses across all zones but no extremes
 			DefendingZone: ZoneModifiers{
 				StickCheckBonus: int8(2 * baseIntensity),
@@ -371,6 +386,7 @@ func GetDefensiveSystemModifiers(system DefensiveSystemType, intensity uint8) Sy
 
 	case DefensiveZone:
 		return SystemModifiers{
+			PenaltyKillModifier: int8(2 * baseIntensity),
 			DefendingZone: ZoneModifiers{
 				StickCheckBonus: int8(3 * baseIntensity),
 				PassBonus:       int8(4 * baseIntensity), // Zone coverage requires good passing
