@@ -5,37 +5,150 @@ import (
 	"github.com/CalebRose/SimHockey/structs"
 )
 
+func clampIntensity(val int) uint8 {
+	if val < 1 {
+		return 1
+	}
+	if val > 10 {
+		return 10
+	}
+	return uint8(val)
+}
+
+func isForecheckOffensiveSystem(sys structs.OffensiveSystemType) bool {
+	return sys == structs.Offensive122Forecheck ||
+		sys == structs.Offensive212Forecheck ||
+		sys == structs.Offensive113Forecheck
+}
+
+func specialSituationSystems(preset uint8) (structs.OffensiveSystemType, structs.DefensiveSystemType, bool) {
+	switch preset {
+	case 1:
+		return structs.OffensiveUmbrella, structs.DefensiveBox, true
+	case 2:
+		return structs.OffensiveCrashNet, structs.DefensiveCollapsing, true
+	case 3:
+		return structs.OffensiveEastWestMotion, structs.DefensiveZone, true
+	case 4:
+		return structs.OffensiveCycleGame, structs.DefensiveNeutralTrap, true
+	case 5:
+		return structs.OffensiveQuickTransition, structs.DefensiveLeftWingLock, true
+	case 6:
+		return structs.OffensiveUmbrella, structs.DefensiveCollapsing, true
+	case 7:
+		return structs.OffensiveEastWestMotion, structs.DefensiveBox, true
+	case 8:
+		return structs.OffensiveCrashNet, structs.DefensiveBox, true
+	default:
+		return 0, 0, false
+	}
+}
+
+// resolveEffectiveSystems applies ForeCheckTrigger, SystemAdaptation, and SpecialSituationSystem
+// on top of a team's base gameplan systems and intensities without mutating the stored gameplan.
+func resolveEffectiveSystems(gs *GameState, gp structs.BaseGameplan, isHome bool) (structs.OffensiveSystemType, structs.DefensiveSystemType, uint8, uint8) {
+	offSys := structs.OffensiveSystemType(gp.OffensiveSystem)
+	defSys := structs.DefensiveSystemType(gp.DefensiveSystem)
+	offInt := gp.OffensiveIntensity
+	defInt := gp.DefensiveIntensity
+
+	myScore, oppScore := gs.HomeTeamScore, gs.AwayTeamScore
+	myTeamID := gs.HomeTeamID
+	if !isHome {
+		myScore, oppScore = gs.AwayTeamScore, gs.HomeTeamScore
+		myTeamID = gs.AwayTeamID
+	}
+	diff := int(myScore) - int(oppScore)
+
+	// 1. ForeCheckTrigger: 0/1=Always, 2=When Leading, 3=When Trailing, 4=Close Games Only (within 1 goal)
+	if gp.ForeCheckTrigger >= 2 && gp.ForeCheckTrigger <= 4 {
+		forecheckAllowed := false
+		switch gp.ForeCheckTrigger {
+		case 2:
+			forecheckAllowed = diff > 0
+		case 3:
+			forecheckAllowed = diff < 0
+		case 4:
+			forecheckAllowed = diff >= -1 && diff <= 1
+		}
+		if !forecheckAllowed {
+			if isForecheckOffensiveSystem(offSys) {
+				offSys = structs.OffensiveCycleGame
+			}
+			if defSys == structs.DefensiveAggressiveForecheck {
+				defSys = structs.DefensiveBalanced
+			}
+		}
+	}
+
+	// 2. SystemAdaptation: adjust intensity and posture in late-game or overtime situations
+	if gp.SystemAdaptation {
+		baseOff := int(offInt)
+		if baseOff == 0 {
+			baseOff = 5
+		}
+		baseDef := int(defInt)
+		if baseDef == 0 {
+			baseDef = 5
+		}
+		if gs.IsOvertime {
+			offInt = clampIntensity(baseOff + 1)
+			defInt = clampIntensity(baseDef + 1)
+		} else if gs.Period >= 3 {
+			if diff >= 1 {
+				// Protecting a lead: tighten defensive intensity and dial back offensive risk
+				defInt = clampIntensity(baseDef + 2)
+				offInt = clampIntensity(baseOff - 1)
+				if gs.TimeOnClock <= 600 && diff >= 2 && defSys == structs.DefensiveAggressiveForecheck {
+					defSys = structs.DefensiveNeutralTrap
+				}
+			} else if diff <= -1 {
+				// Trailing late: push offensive intensity and open up defensively
+				offInt = clampIntensity(baseOff + 2)
+				defInt = clampIntensity(baseDef - 1)
+				if gs.TimeOnClock <= 600 && (defSys == structs.DefensiveCollapsing || defSys == structs.DefensiveBox) {
+					defSys = structs.DefensiveAggressiveForecheck
+				}
+			}
+		}
+	}
+
+	// 3. SpecialSituationSystem: switch to dedicated PP/PK system pairs during uneven-strength play
+	if gs.IsPowerPlay && gs.PowerPlayTeamID != 0 {
+		if ppOff, pkDef, ok := specialSituationSystems(gp.SpecialSituationSystem); ok {
+			if myTeamID == gs.PowerPlayTeamID {
+				offSys = ppOff
+			} else {
+				defSys = pkDef
+			}
+		}
+	}
+
+	return offSys, defSys, offInt, defInt
+}
+
 // GetSystemModifiersForZone returns the system modifiers for a specific zone and possession state
 func GetSystemModifiersForZone(gs *GameState, isHomePossession bool, zone string) (structs.SystemModifiers, structs.SystemModifiers) {
 	// Get gameplans from playbooks
 	homePlaybook := gs.GetPlaybook(true)
 	awayPlaybook := gs.GetPlaybook(false)
 
-	// Extract system information from gameplans
-	homeGameplan := homePlaybook.Gameplan
-	awayGameplan := awayPlaybook.Gameplan
-
-	homeOffensiveSystem := homeGameplan.OffensiveSystem
-	homeDefensiveSystem := homeGameplan.DefensiveSystem
-	awayOffensiveSystem := awayGameplan.OffensiveSystem
-	awayDefensiveSystem := awayGameplan.DefensiveSystem
-
-	homeOffensiveIntensity := homeGameplan.OffensiveIntensity
-	homeDefensiveIntensity := homeGameplan.DefensiveIntensity
-	awayOffensiveIntensity := awayGameplan.OffensiveIntensity
-	awayDefensiveIntensity := awayGameplan.DefensiveIntensity
+	homeOffensiveSystem, homeDefensiveSystem, homeOffensiveIntensity, homeDefensiveIntensity :=
+		resolveEffectiveSystems(gs, homePlaybook.Gameplan, true)
+	awayOffensiveSystem, awayDefensiveSystem, awayOffensiveIntensity, awayDefensiveIntensity :=
+		resolveEffectiveSystems(gs, awayPlaybook.Gameplan, false)
 
 	// Get modifiers based on possession
 	var homeModifiers, awayModifiers structs.SystemModifiers
 
 	if isHomePossession {
 		// Home team is on offense, away team is on defense
-		homeModifiers = structs.GetOffensiveSystemModifiers(structs.OffensiveSystemType(homeOffensiveSystem), homeOffensiveIntensity)
-		awayModifiers = structs.GetDefensiveSystemModifiers(structs.DefensiveSystemType(awayDefensiveSystem), awayDefensiveIntensity)
+		homeModifiers = structs.GetOffensiveSystemModifiers(homeOffensiveSystem, homeOffensiveIntensity)
+		awayModifiers = structs.GetDefensiveSystemModifiers(awayDefensiveSystem, awayDefensiveIntensity)
 	} else {
 		// Away team is on offense, home team is on defense
-		homeModifiers = structs.GetDefensiveSystemModifiers(structs.DefensiveSystemType(homeDefensiveSystem), homeDefensiveIntensity)
-		awayModifiers = structs.GetOffensiveSystemModifiers(structs.OffensiveSystemType(awayOffensiveSystem), awayOffensiveIntensity)
+		homeModifiers = structs.GetDefensiveSystemModifiers(homeDefensiveSystem, homeDefensiveIntensity)
+		awayModifiers = structs.GetOffensiveSystemModifiers(awayOffensiveSystem, awayOffensiveIntensity)
 	}
 
 	return homeModifiers, awayModifiers

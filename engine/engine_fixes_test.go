@@ -619,3 +619,102 @@ func TestLineReplacementCascadesWithoutDuplicatePlayers(t *testing.T) {
 		t.Fatalf("expected bench to be popped once, remaining=%d", len(gp.BenchPlayers))
 	}
 }
+
+func TestHeightWeightMoraleCompetitivenessAndTrailingSync(t *testing.T) {
+	tallHeavy := LoadCollegePlayer(structs.CollegePlayer{
+		BasePlayer: structs.BasePlayer{
+			Position: Forward, Height: 78, Weight: 230,
+			Agility: 70, BodyChecking: 70, StickChecking: 70, Strength: 70, ShotBlocking: 70,
+			PlayerMorale: 100, Competitiveness: 9,
+		},
+	}, 1, "A", false, 1.0)
+	tallHeavy.ID = 1
+	shortLight := LoadCollegePlayer(structs.CollegePlayer{
+		BasePlayer: structs.BasePlayer{
+			Position: Forward, Height: 68, Weight: 170,
+			Agility: 70, BodyChecking: 70, StickChecking: 70, Strength: 70, ShotBlocking: 70,
+			PlayerMorale: 40, Competitiveness: 1,
+		},
+	}, 1, "A", false, 1.0)
+	shortLight.ID = 2
+
+	if tallHeavy.BodyCheckMod <= shortLight.BodyCheckMod || tallHeavy.StickCheckMod <= shortLight.StickCheckMod {
+		t.Fatalf("expected tall/heavy high-morale player to have stronger checks than short/light low-morale player: tall=%+v short=%+v", tallHeavy, shortLight)
+	}
+
+	// Trailing competitiveness sync must be non-stacking and reverse when score ties.
+	p := &GamePlayer{
+		ID: 1,
+		BasePlayer: structs.BasePlayer{
+			TeamID: 1, Position: Forward, Competitiveness: 9, Agility: 80,
+		},
+	}
+	p.CalculateModifiers(true, 1.0)
+	baseAgility := p.AgilityMod
+
+	gs := GameState{
+		HomeTeamID: 1, AwayTeamID: 2,
+		HomeTeamScore: 1, AwayTeamScore: 2, // Home trailing
+		HomeStrategy: GamePlaybook{RosterMap: map[uint]*GamePlayer{1: p}},
+		AwayStrategy: GamePlaybook{RosterMap: map[uint]*GamePlayer{}},
+	}
+	gs.SyncClutchState()
+	gs.SyncClutchState() // repeat call must not stack
+	wantTrailing := baseAgility * trailingCompetitivenessMultiplier(9)
+	if math.Abs(p.AgilityMod-wantTrailing) > 1e-9 {
+		t.Fatalf("expected non-stacking trailing competitiveness %.6f, got %.6f", wantTrailing, p.AgilityMod)
+	}
+
+	gs.HomeTeamScore = 2 // tied again -> revert trailing boost
+	gs.SyncClutchState()
+	if math.Abs(p.AgilityMod-baseAgility) > 1e-9 {
+		t.Fatalf("expected trailing competitiveness to revert to %.6f, got %.6f", baseAgility, p.AgilityMod)
+	}
+}
+
+func TestForeCheckTriggerAdaptationAndSpecialSituations(t *testing.T) {
+	gp := structs.BaseGameplan{
+		OffensiveSystem:        uint8(structs.Offensive122Forecheck),
+		DefensiveSystem:        uint8(structs.DefensiveAggressiveForecheck),
+		OffensiveIntensity:     6,
+		DefensiveIntensity:     6,
+		ForeCheckTrigger:       2, // When Leading
+		SystemAdaptation:       true,
+		SpecialSituationSystem: 1, // Umbrella PP / Box PK
+	}
+
+	// Tied in Period 2 -> ForeCheckTrigger=2 (When Leading) suppresses forecheck systems
+	gsTied := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, Period: 2,
+		HomeTeamScore: 1, AwayTeamScore: 1,
+	}
+	offSys, defSys, offInt, defInt := resolveEffectiveSystems(&gsTied, gp, true)
+	if offSys != structs.OffensiveCycleGame || defSys != structs.DefensiveBalanced || offInt != 6 || defInt != 6 {
+		t.Fatalf("expected tied ForeCheckTrigger=2 fallback to Cycle/Balanced int 6/6, got off=%d def=%d int=%d/%d", offSys, defSys, offInt, defInt)
+	}
+
+	// Leading by 2 late in Period 3 -> forecheck allowed initially, then SystemAdaptation dials up trap + defInt
+	gsLeadLate := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, Period: 3, TimeOnClock: 300,
+		HomeTeamScore: 4, AwayTeamScore: 2,
+	}
+	offSys, defSys, offInt, defInt = resolveEffectiveSystems(&gsLeadLate, gp, true)
+	if offSys != structs.Offensive122Forecheck || defSys != structs.DefensiveNeutralTrap || offInt != 5 || defInt != 8 {
+		t.Fatalf("expected late lead adaptation 1-2-2/Trap int 5/8, got off=%d def=%d int=%d/%d", offSys, defSys, offInt, defInt)
+	}
+
+	// Power Play / Penalty Kill switches to SpecialSituationSystem=1 (Umbrella PP / Box PK)
+	gsPP := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, Period: 2,
+		IsPowerPlay: true, PowerPlayTeamID: 1,
+	}
+	offSys, _, _, _ = resolveEffectiveSystems(&gsPP, gp, true)
+	gsPK := GameState{
+		HomeTeamID: 1, AwayTeamID: 2, Period: 2,
+		IsPowerPlay: true, PowerPlayTeamID: 2,
+	}
+	_, defSys, _, _ = resolveEffectiveSystems(&gsPK, gp, true)
+	if offSys != structs.OffensiveUmbrella || defSys != structs.DefensiveBox {
+		t.Fatalf("expected SpecialSituationSystem=1 -> Umbrella/Box, got off=%d def=%d", offSys, defSys)
+	}
+}

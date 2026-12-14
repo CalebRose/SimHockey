@@ -54,9 +54,11 @@ type GameState struct {
 	InjuryLog             []Injury
 	zeroPassShotStreaks   map[uint16]uint
 	pendingGoalieDecision *goalieSaveDecision
-	clutchActive          bool
-	homeGoalScorers       []*GamePlayer
-	awayGoalScorers       []*GamePlayer
+	clutchActive           bool
+	homeTrailingCompActive bool
+	awayTrailingCompActive bool
+	homeGoalScorers        []*GamePlayer
+	awayGoalScorers        []*GamePlayer
 }
 
 type PowerPlayState struct {
@@ -118,27 +120,62 @@ func clutchMultiplier(clutch int8) float64 {
 	return mult
 }
 
-// SyncClutchState activates or deactivates situational Clutch modifiers without stacking.
+func trailingCompetitivenessMultiplier(competitiveness uint8) float64 {
+	if competitiveness == 0 {
+		return 1.0
+	}
+	// Competitiveness is 1..9 (5 = Average). When trailing, fierce/cutthroat players rally (+0.3% per point above 5, max +1.2%)
+	// while lazy/slacker players sag (-0.3% per point below 5, min -1.2%).
+	delta := float64(competitiveness) - 5.0
+	if delta < -4.0 {
+		delta = -4.0
+	}
+	if delta > 4.0 {
+		delta = 4.0
+	}
+	return 1.0 + delta*0.003
+}
+
+// SyncClutchState activates or deactivates situational Clutch modifiers and trailing
+// Competitiveness responses without stacking.
 func (gs *GameState) SyncClutchState() {
 	shouldBeActive := gs.isClutchSituation()
-	if shouldBeActive == gs.clutchActive {
-		return
+	if shouldBeActive != gs.clutchActive {
+		apply := func(pb *GamePlaybook) {
+			for _, p := range pb.RosterMap {
+				if p == nil || p.Clutch == 0 {
+					continue
+				}
+				mult := clutchMultiplier(p.Clutch)
+				if !shouldBeActive {
+					mult = 1.0 / mult
+				}
+				p.scaleAllModifiers(mult)
+			}
+		}
+		apply(&gs.HomeStrategy)
+		apply(&gs.AwayStrategy)
+		gs.clutchActive = shouldBeActive
 	}
-	apply := func(pb *GamePlaybook) {
+
+	syncTrailing := func(pb *GamePlaybook, active *bool, isTrailing bool) {
+		if isTrailing == *active {
+			return
+		}
 		for _, p := range pb.RosterMap {
-			if p == nil || p.Clutch == 0 {
+			if p == nil || p.Competitiveness == 0 || p.Competitiveness == 5 {
 				continue
 			}
-			mult := clutchMultiplier(p.Clutch)
-			if !shouldBeActive {
+			mult := trailingCompetitivenessMultiplier(p.Competitiveness)
+			if !isTrailing {
 				mult = 1.0 / mult
 			}
 			p.scaleAllModifiers(mult)
 		}
+		*active = isTrailing
 	}
-	apply(&gs.HomeStrategy)
-	apply(&gs.AwayStrategy)
-	gs.clutchActive = shouldBeActive
+	syncTrailing(&gs.HomeStrategy, &gs.homeTrailingCompActive, gs.HomeTeamScore < gs.AwayTeamScore)
+	syncTrailing(&gs.AwayStrategy, &gs.awayTrailingCompActive, gs.AwayTeamScore < gs.HomeTeamScore)
 }
 
 func handleNewPeriod(gs *GameState) {
@@ -1093,6 +1130,41 @@ func (g *GamePlayer) CalculateModifiers(isHome bool, hra float64) {
 	g.GoalkeepingMod = calculateAttributeModifier(float64(g.Goalkeeping), ModifierFactor, isHome, hra)
 	g.GoalieVisionMod = calculateAttributeModifier(float64(g.GoalieVision), ModifierFactor, isHome, hra)
 	g.ShotblockingMod = calculateAttributeModifier(float64(g.ShotBlocking), ModifierFactor, isHome, hra)
+	g.applyPhysicalSizeModifiers()
+}
+
+// applyPhysicalSizeModifiers scales relevant physical/skating modifiers subtly based on
+// Height (baseline 73 in / 6'1") and Weight (baseline 200 lbs). Zero values are ignored.
+func (g *GamePlayer) applyPhysicalSizeModifiers() {
+	if g.Height > 0 {
+		hDelta := float64(g.Height) - 73.0
+		if hDelta < -6.0 {
+			hDelta = -6.0
+		}
+		if hDelta > 6.0 {
+			hDelta = 6.0
+		}
+		// Longer reach aids stick checks, shot blocking, and goalie net coverage; shorter frames are slightly more agile.
+		g.StickCheckMod *= 1.0 + hDelta*0.0075
+		g.ShotblockingMod *= 1.0 + hDelta*0.0075
+		g.GoalkeepingMod *= 1.0 + hDelta*0.006
+		g.AgilityMod *= 1.0 - hDelta*0.005
+	}
+	if g.Weight > 0 {
+		wDelta := (float64(g.Weight) - 200.0) / 10.0
+		if wDelta < -4.0 {
+			wDelta = -4.0
+		}
+		if wDelta > 4.0 {
+			wDelta = 4.0
+		}
+		// Extra mass boosts body checking, strength, and shot power; lighter frames are slightly quicker.
+		g.BodyCheckMod *= 1.0 + wDelta*0.01
+		g.StrengthMod *= 1.0 + wDelta*0.01
+		g.CloseShotPowerMod *= 1.0 + wDelta*0.005
+		g.LongShotPowerMod *= 1.0 + wDelta*0.005
+		g.AgilityMod *= 1.0 - wDelta*0.0075
+	}
 }
 
 func (g *GamePlayer) scaleAllModifiers(mult float64) {

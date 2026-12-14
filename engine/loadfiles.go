@@ -168,6 +168,7 @@ func LoadCollegePlayer(p structs.CollegePlayer, seasonID uint, gameDay string, i
 		},
 	}
 	gamePlayer.CalculateModifiers(isHome, hra)
+	applyMoraleAndCompetitiveness(&gamePlayer)
 	applyPerGameDeviations(&gamePlayer)
 
 	return gamePlayer
@@ -199,6 +200,7 @@ func LoadProfessionalPlayer(p structs.ProfessionalPlayer, seasonID uint, gameDay
 		},
 	}
 	gamePlayer.CalculateModifiers(isHome, hra)
+	applyMoraleAndCompetitiveness(&gamePlayer)
 	applyPerGameDeviations(&gamePlayer)
 
 	return gamePlayer
@@ -212,6 +214,51 @@ func clampRatingUint8(val int) uint8 {
 		return 100
 	}
 	return uint8(val)
+}
+
+// applyMoraleAndCompetitiveness applies a pre-game modifier scale based on PlayerMorale (1..100)
+// and Competitiveness (1..9, 5=Average). Higher Competitiveness also softens low-morale slumps.
+func applyMoraleAndCompetitiveness(gp *GamePlayer) {
+	if gp.PlayerMorale == 0 && gp.Competitiveness == 0 {
+		return
+	}
+	compDelta := 0.0
+	if gp.Competitiveness > 0 {
+		compDelta = float64(gp.Competitiveness) - 5.0
+		if compDelta < -4.0 {
+			compDelta = -4.0
+		}
+		if compDelta > 4.0 {
+			compDelta = 4.0
+		}
+	}
+
+	moraleMod := 0.0
+	if gp.PlayerMorale > 0 {
+		morale := float64(gp.PlayerMorale)
+		if morale > 100.0 {
+			morale = 100.0
+		}
+		if morale >= 80.0 {
+			moraleMod = ((morale - 80.0) / 20.0) * 0.01 // +0% at 80 up to +1% at 100
+		} else {
+			moraleMod = ((morale - 80.0) / 80.0) * 0.06 // down to -6% near 0
+			// Competitive players resist low-morale drop-offs by up to 20%; lazy players suffer up to 20% more.
+			moraleMod *= 1.0 - compDelta*0.05
+		}
+	}
+
+	compMod := compDelta * 0.005 // -2% (Lazy) to +2% (Cutthroat)
+	mult := 1.0 + moraleMod + compMod
+	if mult < 0.90 {
+		mult = 0.90
+	}
+	if mult > 1.05 {
+		mult = 1.05
+	}
+	if mult != 1.0 {
+		gp.scaleAllModifiers(mult)
+	}
 }
 
 // applyPerGameDeviations fluctuates a player's in-game Discipline, Aggression,
