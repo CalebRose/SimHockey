@@ -80,9 +80,10 @@ func CalculateSafePass(passModifier, stickCheckModifier float64, longPass bool) 
 
 func GetPuckLocationAfterMiss(possessingTeam, homeTeam uint) string {
 	isHome := possessingTeam == homeTeam
-	list := []string{HomeGoal, HomeZone}
+	// Home attacks AwayGoal/AwayZone; Away attacks HomeGoal/HomeZone.
+	list := []string{AwayGoal, AwayZone}
 	if !isHome {
-		list = []string{AwayGoal, AwayZone}
+		list = []string{HomeGoal, HomeZone}
 	}
 	return util.PickFromStringList(list)
 }
@@ -98,10 +99,10 @@ func PassPuckToPlayer(gs *GameState, players []*GamePlayer, CurrentZone string) 
 }
 
 func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string) uint {
-	// Apply temporary home ice advantage during weight calculation
+	// Apply modest home ice advantage during rebound weight calculation
 	for _, p := range players {
 		if uint(p.TeamID) == gs.HomeTeamID {
-			p.AgilityMod += 0.025 // Temporary home ice advantage
+			p.AgilityMod += 0.01
 		}
 	}
 
@@ -110,7 +111,7 @@ func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string) uint
 	// Restore original values
 	for _, p := range players {
 		if uint(p.TeamID) == gs.HomeTeamID {
-			p.AgilityMod -= 0.025 // Restore original value
+			p.AgilityMod -= 0.01
 		}
 	}
 
@@ -293,26 +294,26 @@ func selectBlockingPlayer(gs *GameState, defendingTeamID uint) *GamePlayer {
 func getFullPlayerListByTeamID(teamID uint, gs *GameState) []*GamePlayer {
 	playerList := []*GamePlayer{}
 	isHome := teamID == gs.HomeTeamID
-	forwardStrategy := gs.GetLineStrategy(isHome, 1)
-	defenderStrategy := gs.GetLineStrategy(isHome, 2)
+	forwardStrategy, hasForwards := safeGetLineStrategy(gs, isHome, 1)
+	defenderStrategy, hasDefenders := safeGetLineStrategy(gs, isHome, 2)
 
 	playbook := gs.GetPlaybook(isHome)
-	currentForwards := forwardStrategy.Players
-	currentDefenders := defenderStrategy.Players
-
-	// Filter out player depending on if there's a power play
-	for idx, p := range currentForwards {
-		if (idx == 0 && playbook.CenterOut) || (idx == 1 && playbook.Forward1Out) || (idx == 2 && playbook.Forward2Out) {
-			continue
+	if hasForwards {
+		for idx, p := range forwardStrategy.Players {
+			if p == nil || (idx == 0 && playbook.CenterOut) || (idx == 1 && playbook.Forward1Out) || (idx == 2 && playbook.Forward2Out) {
+				continue
+			}
+			playerList = append(playerList, p)
 		}
-		playerList = append(playerList, p)
 	}
 
-	for idx, p := range currentDefenders {
-		if (idx == 0 && playbook.Defender1Out) || (idx == 1 && playbook.Defender2Out) {
-			continue
+	if hasDefenders {
+		for idx, p := range defenderStrategy.Players {
+			if p == nil || (idx == 0 && playbook.Defender1Out) || (idx == 1 && playbook.Defender2Out) {
+				continue
+			}
+			playerList = append(playerList, p)
 		}
-		playerList = append(playerList, p)
 	}
 
 	return playerList
@@ -410,7 +411,7 @@ func calculateAttributeModifier(attribute, scaleFactor float64, isHome bool, hra
 	hraMod := 1.0
 	penalty := 0.0
 	if !isHome {
-		penalty = 0.03 + (0.12 * hra)
+		penalty = 0.005 + (0.035 * hra)
 		hraMod = hraMod - penalty
 	}
 	// return scaleFactor * math.Log(float64(attribute)+1)

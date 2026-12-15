@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 
+	util "github.com/CalebRose/SimHockey/_util"
 	"github.com/CalebRose/SimHockey/structs"
 )
 
@@ -151,10 +152,14 @@ func LoadCollegeRoster(roster []structs.CollegePlayer, seasonID uint, gameDay st
 }
 
 func LoadCollegePlayer(p structs.CollegePlayer, seasonID uint, gameDay string, isHome bool, hra float64) GamePlayer {
+	stamina := int(p.Stamina)
+	if p.Position == Goalie && p.GoalieStamina > 0 {
+		stamina = int(p.GoalieStamina)
+	}
 	gamePlayer := GamePlayer{
 		ID:             p.ID,
 		BasePlayer:     p.BasePlayer,
-		CurrentStamina: int(p.Stamina),
+		CurrentStamina: stamina,
 		Stats: PlayerStatsDTO{
 			PlayerID: p.ID,
 			TeamID:   uint(p.TeamID),
@@ -163,6 +168,8 @@ func LoadCollegePlayer(p structs.CollegePlayer, seasonID uint, gameDay string, i
 		},
 	}
 	gamePlayer.CalculateModifiers(isHome, hra)
+	applyMoraleAndCompetitiveness(&gamePlayer)
+	applyPerGameDeviations(&gamePlayer)
 
 	return gamePlayer
 }
@@ -177,10 +184,14 @@ func LoadProfessionalRoster(roster []structs.ProfessionalPlayer, seasonID uint, 
 }
 
 func LoadProfessionalPlayer(p structs.ProfessionalPlayer, seasonID uint, gameDay string, isHome bool, hra float64) GamePlayer {
+	stamina := int(p.Stamina)
+	if p.Position == Goalie && p.GoalieStamina > 0 {
+		stamina = int(p.GoalieStamina)
+	}
 	gamePlayer := GamePlayer{
 		ID:             p.ID,
 		BasePlayer:     p.BasePlayer,
-		CurrentStamina: int(p.Stamina),
+		CurrentStamina: stamina,
 		Stats: PlayerStatsDTO{
 			PlayerID: p.ID,
 			TeamID:   uint(p.TeamID),
@@ -189,8 +200,80 @@ func LoadProfessionalPlayer(p structs.ProfessionalPlayer, seasonID uint, gameDay
 		},
 	}
 	gamePlayer.CalculateModifiers(isHome, hra)
+	applyMoraleAndCompetitiveness(&gamePlayer)
+	applyPerGameDeviations(&gamePlayer)
 
 	return gamePlayer
+}
+
+func clampRatingUint8(val int) uint8 {
+	if val < 1 {
+		return 1
+	}
+	if val > 100 {
+		return 100
+	}
+	return uint8(val)
+}
+
+// applyMoraleAndCompetitiveness applies a pre-game modifier scale based on PlayerMorale (1..100)
+// and Competitiveness (1..9, 5=Average). Higher Competitiveness also softens low-morale slumps.
+func applyMoraleAndCompetitiveness(gp *GamePlayer) {
+	if gp.PlayerMorale == 0 && gp.Competitiveness == 0 {
+		return
+	}
+	compDelta := 0.0
+	if gp.Competitiveness > 0 {
+		compDelta = float64(gp.Competitiveness) - 5.0
+		if compDelta < -4.0 {
+			compDelta = -4.0
+		}
+		if compDelta > 4.0 {
+			compDelta = 4.0
+		}
+	}
+
+	moraleMod := 0.0
+	if gp.PlayerMorale > 0 {
+		morale := float64(gp.PlayerMorale)
+		if morale > 100.0 {
+			morale = 100.0
+		}
+		if morale >= 80.0 {
+			moraleMod = ((morale - 80.0) / 20.0) * 0.01 // +0% at 80 up to +1% at 100
+		} else {
+			moraleMod = ((morale - 80.0) / 80.0) * 0.06 // down to -6% near 0
+			// Competitive players resist low-morale drop-offs by up to 20%; lazy players suffer up to 20% more.
+			moraleMod *= 1.0 - compDelta*0.05
+		}
+	}
+
+	compMod := compDelta * 0.005 // -2% (Lazy) to +2% (Cutthroat)
+	mult := 1.0 + moraleMod + compMod
+	if mult < 0.90 {
+		mult = 0.90
+	}
+	if mult > 1.05 {
+		mult = 1.05
+	}
+	if mult != 1.0 {
+		gp.scaleAllModifiers(mult)
+	}
+}
+
+// applyPerGameDeviations fluctuates a player's in-game Discipline, Aggression,
+// and InjuryRating once per game within [-deviation, +deviation] (clamped 1..100)
+// without mutating persisted player records.
+func applyPerGameDeviations(gp *GamePlayer) {
+	if gp.DisciplineDeviation > 0 {
+		dev := int(gp.DisciplineDeviation)
+		gp.Discipline = clampRatingUint8(int(gp.Discipline) + util.GenerateIntFromRange(-dev, dev))
+		gp.Aggression = clampRatingUint8(int(gp.Aggression) + util.GenerateIntFromRange(-dev, dev))
+	}
+	if gp.InjuryDeviation > 0 {
+		dev := int(gp.InjuryDeviation)
+		gp.InjuryRating = clampRatingUint8(int(gp.InjuryRating) + util.GenerateIntFromRange(-dev, dev))
+	}
 }
 
 func getGameRosterMap(roster []*GamePlayer) map[uint]*GamePlayer {

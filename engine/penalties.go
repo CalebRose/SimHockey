@@ -2,9 +2,33 @@ package engine
 
 import util "github.com/CalebRose/SimHockey/_util"
 
+const (
+	baseCheckPenaltyChance = 0.30 // 0.30% at neutral intensity (5)
+)
+
 func CalculatePenaltyChance() bool {
-	chance := 0.1
-	return util.GenerateFloatFromRange(1, 100) <= chance
+	return CalculatePenaltyChanceForIntensity(5)
+}
+
+// CalculatePenaltyChanceForIntensity scales penalty risk above neutral intensity (5).
+func CalculatePenaltyChanceForIntensity(intensity uint8) bool {
+	chance := baseCheckPenaltyChance
+	if intensity > 5 {
+		chance += float64(intensity-5) * 0.12
+	}
+	return util.GenerateFloatFromRange(0, 100) < chance
+}
+
+func recordPenaltyMinutes(gs *GameState, player *GamePlayer, minutes int) {
+	if minutes <= 0 || player == nil {
+		return
+	}
+	player.AddPenaltyTime(minutes)
+	if player.TeamID == uint16(gs.HomeTeamID) {
+		gs.HomeTeamStats.AddPenaltyTime(minutes)
+	} else {
+		gs.AwayTeamStats.AddPenaltyTime(minutes)
+	}
 }
 
 func ApplyPenalty(gs *GameState, penalty Penalty, player *GamePlayer) {
@@ -13,9 +37,16 @@ func ApplyPenalty(gs *GameState, penalty Penalty, player *GamePlayer) {
 		HandlePenaltyLogic(gs, penalty, 120, player) // 2 minutes
 	case MajorPenalty:
 		HandlePenaltyLogic(gs, penalty, 300, player) // 5 minutes
+	case Misconduct:
+		recordPenaltyMinutes(gs, player, 10)
 	case GameMisconduct:
+		recordPenaltyMinutes(gs, player, 10)
+		player.GoToPenaltyBox(true)
 		RemovePlayerFromGame(gs, player)
 	case MatchPenalty:
+		// Match penalty: 5-minute major power play + ejection (10 total PIM)
+		HandlePenaltyLogic(gs, penalty, 300, player)
+		recordPenaltyMinutes(gs, player, 5)
 		RemovePlayerFromGame(gs, player)
 	}
 
@@ -24,74 +55,81 @@ func ApplyPenalty(gs *GameState, penalty Penalty, player *GamePlayer) {
 }
 
 func HandlePenaltyLogic(gs *GameState, penalty Penalty, duration int, player *GamePlayer) {
-	// Put Player into Penalty Box
-	player.GoToPenaltyBox(penalty.PenaltyType > 2)
+	// Put Player into Penalty Box (permanent ejection on Game Misconduct / Match Penalty)
+	isEjection := penalty.Severity == GameMisconduct || penalty.Severity == MatchPenalty
+	player.GoToPenaltyBox(isEjection)
+
+	// Record actual penalty minutes on player and team stats
+	recordPenaltyMinutes(gs, player, duration/60)
 
 	// Set Gamestate duration and power play team
 	powerPlayTeamID := gs.HomeTeamID
+	var positionSlot uint
 	if player.TeamID == uint16(gs.HomeTeamID) {
 		powerPlayTeamID = gs.AwayTeamID
-		gs.HomeStrategy.ActivatePowerPlayer(player.ID, player.Position)
+		positionSlot = gs.HomeStrategy.ActivatePowerPlayer(player.ID, player.Position)
 	} else {
-		gs.AwayStrategy.ActivatePowerPlayer(player.ID, player.Position)
+		positionSlot = gs.AwayStrategy.ActivatePowerPlayer(player.ID, player.Position)
 	}
 
-	gs.SetPowerPlay(duration, int(powerPlayTeamID), penalty)
-}
-
-func HandleFight(gs *GameState) {
-
+	gs.SetPowerPlayWithSlot(duration, int(powerPlayTeamID), penalty, positionSlot)
 }
 
 func RemovePlayerFromGame(gs *GameState, player *GamePlayer) {
 	isHome := player.TeamID == uint16(gs.HomeTeamID)
-	hasSubstitutablePlayers := true
 	benchPlayers := 0
-	// Check for benchable players
 	if isHome {
-		gs.HomeStrategy.AddPlayerToInjuredPlayerList(player)
 		benchPlayers = len(gs.HomeStrategy.BenchPlayers)
 	} else {
-		gs.AwayStrategy.AddPlayerToInjuredPlayerList(player)
 		benchPlayers = len(gs.AwayStrategy.BenchPlayers)
 	}
-	hasSubstitutablePlayers = benchPlayers > 0
 
-	if hasSubstitutablePlayers {
+	if benchPlayers > 0 {
+		if isHome {
+			gs.HomeStrategy.AddPlayerToInjuredPlayerList(player)
+		} else {
+			gs.AwayStrategy.AddPlayerToInjuredPlayerList(player)
+		}
 		gs.RemovePlayerFromLine(isHome, player.ID)
 	}
 }
 
 func SelectPenalty(player *GamePlayer, typeID uint, context string) Penalty {
 	selectablePenalties := GetPenaltiesByID(player, typeID, context)
+	if len(selectablePenalties) == 0 {
+		return Penalty{}
+	}
 	totalWeight := 0.0
 	for _, p := range selectablePenalties {
 		totalWeight += p.Weight
 	}
+	if totalWeight <= 0 {
+		return Penalty{}
+	}
 	curr := 0.0
 	chance := util.GenerateFloatFromRange(0, totalWeight)
 	for _, p := range selectablePenalties {
+		curr += p.Weight
 		if chance <= curr {
 			p.ApplyPlayerInfo(player.ID, player.Position)
 			return p
 		}
-		curr += p.Weight
 	}
-	// If no penalty for somne reason is selected, return an empty one
-	return Penalty{}
+	// Floating-point edge fallback to last selectable penalty
+	last := selectablePenalties[len(selectablePenalties)-1]
+	last.ApplyPlayerInfo(player.ID, player.Position)
+	return last
 }
 
 func GetPenaltiesByID(player *GamePlayer, id uint, context string) []Penalty {
 	penaltyList := GetAllPenalties()
-	if id == 2 {
-		return penaltyList
-	}
 	filteredList := []Penalty{}
 	for _, p := range penaltyList {
 		validPenalty := player.Aggression >= p.AggressionReq && player.Discipline <= p.DisciplineReq
-		if context == General && validPenalty {
-			filteredList = append(filteredList, p)
-		} else if p.PenaltyType <= id && (p.Context == context) && validPenalty {
+		if !validPenalty || p.PenaltyType > id {
+			continue
+		}
+		if context == General || p.Context == context {
 			filteredList = append(filteredList, p)
 		}
 	}

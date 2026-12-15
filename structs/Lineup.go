@@ -34,9 +34,9 @@ type BaseGameplan struct {
 
 	// Advanced Options
 	LongerPassesEnabled    bool
-	ForeCheckTrigger       uint8 // When to trigger forecheck: 1=Always, 2=When Leading, 3=When Trailing, 4=Close Games Only
-	SystemAdaptation       bool  // Whether to adapt system based on game state
-	SpecialSituationSystem uint8 // Different system for power play/penalty kill situations
+	ForeCheckTrigger       uint8 // When to trigger forecheck: 0/1=Always, 2=When Leading, 3=When Trailing, 4=Close Games Only
+	SystemAdaptation       bool  // Whether to adapt system and intensity dynamically based on period/score state
+	SpecialSituationSystem uint8 // Special teams preset (0=Use Base Systems, 1=Umbrella/Box, 2=CrashNet/Collapsing, 3=EastWest/Zone, 4=Cycle/Trap, 5=QuickTrans/LWLock, 6=Umbrella/Collapsing, 7=EastWest/Box, 8=CrashNet/Box)
 }
 
 type CollegeGameplan struct {

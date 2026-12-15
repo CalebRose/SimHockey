@@ -785,10 +785,10 @@ func TestRegularShotScoringThresholds(t *testing.T) {
 		college, overtime bool
 		threshold         float64
 	}{
-		{"college", true, false, 16},
-		{"pro", false, false, 16.5},
-		{"college-overtime", true, true, 15.25},
-		{"pro-overtime", false, true, 15.75},
+		{"college", true, false, CollegeBaseShot},
+		{"pro", false, false, ProBaseShot},
+		{"college-overtime", true, true, CollegeBaseShot - 0.75},
+		{"pro-overtime", false, true, ProBaseShot - 0.75},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			goals, saves := 0, 0

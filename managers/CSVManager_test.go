@@ -53,25 +53,22 @@ func TestWriteBoxScoreIncludesArchetypes(t *testing.T) {
 		if len(row) == 1 && row[0] == "Injury Report" {
 			break
 		}
-		if len(row) > 2 && row[0] == "Position" && row[1] == "Name" {
+		if len(row) > 2 && row[0] == "Position" && row[1] == "Archetype" && row[2] == "Name" {
 			header = row
-			if header[len(header)-1] != "Archetype" {
-				t.Fatalf("missing archetype header: %v", header)
-			}
 			continue
 		}
-		if len(row) < 2 {
+		if len(row) < 3 {
 			continue
 		}
-		name := row[1]
+		name := row[2]
 		if len(name) > 0 && name[len(name)-1] == ' ' {
 			name = name[:len(name)-1]
 		}
 		if archetype, ok := want[name]; ok {
-			if len(row) != len(header) || row[len(row)-1] != archetype {
+			if len(row) != len(header) || row[1] != archetype {
 				t.Errorf("incorrect archetype for %s: %v, header %v", name, row, header)
 			}
-			if row[0] != "G" && row[2] != "1" {
+			if row[0] != "G" && row[3] != "1" {
 				t.Errorf("goal column shifted for %s: %v", name, row)
 			}
 			delete(want, name)

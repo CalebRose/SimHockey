@@ -114,7 +114,7 @@ func HandleCollegePlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position == Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -130,7 +130,7 @@ func HandleCollegePlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position != Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), strconv.Itoa(int(s.SavePercentage)), FormatTimeToClock(uint16(s.TimeOnIce))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), fmt.Sprintf("%.3f", s.SavePercentage), FormatTimeToClock(uint16(s.TimeOnIce))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -149,7 +149,7 @@ func HandleCollegePlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position == Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -165,7 +165,7 @@ func HandleCollegePlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position != Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), strconv.Itoa(int(s.SavePercentage)), FormatTimeToClock(uint16(s.TimeOnIce))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), fmt.Sprintf("%.3f", s.SavePercentage), FormatTimeToClock(uint16(s.TimeOnIce))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -274,7 +274,7 @@ func HandleProPlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position == Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -290,7 +290,7 @@ func HandleProPlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position != Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), strconv.Itoa(int(s.SavePercentage)), FormatTimeToClock(uint16(s.TimeOnIce))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), fmt.Sprintf("%.3f", s.SavePercentage), FormatTimeToClock(uint16(s.TimeOnIce))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -309,7 +309,7 @@ func HandleProPlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position == Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -325,7 +325,7 @@ func HandleProPlayByPlayExport(w http.ResponseWriter, gameID string) {
 			if p.Position != Goalie {
 				continue
 			}
-			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), strconv.Itoa(int(s.SavePercentage)), FormatTimeToClock(uint16(s.TimeOnIce))})
+			csvW.Write([]string{p.Position, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), fmt.Sprintf("%.3f", s.SavePercentage), FormatTimeToClock(uint16(s.TimeOnIce))})
 			csvW.Flush()
 			err := csvW.Error()
 			if err != nil {
@@ -463,12 +463,12 @@ func WriteBoxScoreFile(r engine.GameState, filename string) error {
 	dds := hg.DefensiveSystem
 	homeOffensiveSystem := util.GetOffensiveSystemString(hos)
 	homeDefensiveSystem := util.GetDefensiveSystemString(dds)
-	writer.Write([]string{r.HomeTeam, strconv.Itoa(int(hts.Period1Score)), strconv.Itoa(int(hts.Period2Score)), strconv.Itoa(int(hts.Period3Score)), strconv.Itoa(int(hts.OTScore)), strconv.Itoa(int(hts.Points)), homeOffensiveSystem, homeDefensiveSystem})
+	writer.Write([]string{r.HomeTeam, strconv.Itoa(int(hts.Period1Score)), strconv.Itoa(int(hts.Period2Score)), strconv.Itoa(int(hts.Period3Score)), strconv.Itoa(int(hts.OTScore)), strconv.Itoa(int(r.HomeTeamScore)), homeOffensiveSystem, homeDefensiveSystem})
 	ats := r.AwayTeamStats
 	ag := r.AwayStrategy.Gameplan
 	awayOffensiveSystem := util.GetOffensiveSystemString(ag.OffensiveSystem)
 	awayDefensiveSystem := util.GetDefensiveSystemString(ag.DefensiveSystem)
-	writer.Write([]string{r.AwayTeam, strconv.Itoa(int(ats.Period1Score)), strconv.Itoa(int(ats.Period2Score)), strconv.Itoa(int(ats.Period3Score)), strconv.Itoa(int(ats.OTScore)), strconv.Itoa(int(ats.Points)), awayOffensiveSystem, awayDefensiveSystem})
+	writer.Write([]string{r.AwayTeam, strconv.Itoa(int(ats.Period1Score)), strconv.Itoa(int(ats.Period2Score)), strconv.Itoa(int(ats.Period3Score)), strconv.Itoa(int(ats.OTScore)), strconv.Itoa(int(r.AwayTeamScore)), awayOffensiveSystem, awayDefensiveSystem})
 	writer.Write([]string{})
 	writer.Write([]string{"Home Team"})
 	writer.Write([]string{"Position", "Archetype", "Name", "G", "A", "P", "+/-", "PIM", "TOI", "PPG", "S", "BLK", "BCHK", "STCHK", "FO"})
@@ -477,14 +477,14 @@ func WriteBoxScoreFile(r engine.GameState, filename string) error {
 		players := line.Players
 		for _, p := range players {
 			s := p.Stats
-			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 		}
 	}
 	for _, line := range hpb.Defenders {
 		players := line.Players
 		for _, p := range players {
 			s := p.Stats
-			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 		}
 	}
 	writer.Write([]string{"Position", "Archetype", "Name", "SA", "SV", "GA", "SV%", "TOI"})
@@ -492,7 +492,7 @@ func WriteBoxScoreFile(r engine.GameState, filename string) error {
 		players := line.Players
 		for _, p := range players {
 			s := p.Stats
-			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), strconv.Itoa(int(s.SavePercentage)), FormatTimeToClock(uint16(s.TimeOnIce))})
+			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), fmt.Sprintf("%.3f", s.SavePercentage), FormatTimeToClock(uint16(s.TimeOnIce))})
 		}
 	}
 	// Iterate through play by play data to generate []string
@@ -504,14 +504,14 @@ func WriteBoxScoreFile(r engine.GameState, filename string) error {
 		players := line.Players
 		for _, p := range players {
 			s := p.Stats
-			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 		}
 	}
 	for _, line := range apb.Defenders {
 		players := line.Players
 		for _, p := range players {
 			s := p.Stats
-			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), FormatTimeToClock(s.PenaltyMinutes), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
+			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.Goals)), strconv.Itoa(int(s.Assists)), strconv.Itoa(int(s.Points)), strconv.Itoa(int(s.PlusMinus)), strconv.Itoa(int(s.PenaltyMinutes)), FormatTimeToClock(uint16(s.TimeOnIce)), strconv.Itoa(int(s.PowerPlayGoals)), strconv.Itoa(int(s.Shots)), strconv.Itoa(int(s.ShotsBlocked)), strconv.Itoa(int(s.BodyChecks)), strconv.Itoa(int(s.StickChecks)), strconv.Itoa(int(s.FaceOffsWon))})
 		}
 	}
 	writer.Write([]string{"Position", "Archetype", "Name", "SA", "SV", "GA", "SV%", "TOI"})
@@ -519,7 +519,7 @@ func WriteBoxScoreFile(r engine.GameState, filename string) error {
 		players := line.Players
 		for _, p := range players {
 			s := p.Stats
-			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), strconv.Itoa(int(s.SavePercentage)), FormatTimeToClock(uint16(s.TimeOnIce))})
+			writer.Write([]string{p.Position, p.Archetype, p.FirstName + " " + p.LastName, strconv.Itoa(int(s.ShotsAgainst)), strconv.Itoa(int(s.Saves)), strconv.Itoa(int(s.GoalsAgainst)), fmt.Sprintf("%.3f", s.SavePercentage), FormatTimeToClock(uint16(s.TimeOnIce))})
 		}
 	}
 	writer.Write([]string{"Injury Report"})

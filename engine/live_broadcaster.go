@@ -17,22 +17,26 @@ func RunLiveHockeyGame(game structs.GameDTO, broadcastChannel chan<- structs.PbP
 	gs.AwayStrategy.InitializeStamina()
 
 	totalPeriods := 3
-	for gs.Period <= uint8(totalPeriods) && !gs.GameComplete {
+	for gs.Period < uint8(totalPeriods) && !gs.GameComplete {
 		playLivePeriod(&gs, broadcastChannel)
 	}
 
 	if gs.HomeTeamScore == gs.AwayTeamScore {
-		playLiveOvertime(&gs, broadcastChannel)
-	}
-	if gs.HomeTeamScore != gs.AwayTeamScore && gs.IsOvertime {
-		gs.CalculateWinner()
+		if gs.IsPlayoffGame {
+			for gs.HomeTeamScore == gs.AwayTeamScore {
+				playLiveOvertime(&gs, broadcastChannel)
+			}
+		} else {
+			playLiveOvertime(&gs, broadcastChannel)
+			if gs.HomeTeamScore == gs.AwayTeamScore {
+				gs.IsOvertimeShootout = true
+				gs.SyncClutchState()
+				HandleLiveOvertimeShootout(&gs, broadcastChannel)
+			}
+		}
 	}
 
-	if gs.HomeTeamScore == gs.AwayTeamScore && gs.IsOvertime {
-		gs.IsOvertimeShootout = true
-		HandleLiveOvertimeShootout(&gs, broadcastChannel)
-		gs.CalculateWinner()
-	}
+	gs.CalculateWinner()
 
 	fmt.Printf("Live Game Complete: %s %d - %s %d\n", gs.HomeTeam, gs.HomeTeamScore, gs.AwayTeam, gs.AwayTeamScore)
 }
@@ -90,6 +94,10 @@ func playLiveOvertime(gs *GameState, broadcastChannel chan<- structs.PbP) {
 			break
 		}
 	}
+	if gs.HomeTeamScore == gs.AwayTeamScore {
+		gs.SetNewZone(NeutralZone)
+		gs.SetFaceoffOnCenterIce(true)
+	}
 }
 
 func HandleLiveOvertimeShootout(gs *GameState, broadcastChannel chan<- structs.PbP) {
@@ -103,7 +111,9 @@ func HandleLiveOvertimeShootout(gs *GameState, broadcastChannel chan<- structs.P
 
 	for gs.HomeTeamShootoutScore == gs.AwayTeamShootoutScore {
 		for idx, player := range shootoutQueue {
-			if (idx > 5 && gs.HomeTeamShootoutScore != gs.AwayTeamShootoutScore && !isRepeat) || (isRepeat && gs.HomeTeamShootoutScore != gs.AwayTeamShootoutScore) {
+			// Check for a winner only after a complete Home+Away round (even idx)
+			// once at least 3 full rounds (6 shots) have been completed.
+			if idx%2 == 0 && (idx >= 6 || isRepeat) && gs.HomeTeamShootoutScore != gs.AwayTeamShootoutScore {
 				break
 			}
 			playsCountBefore := len(gs.Collector.PlayByPlays)
@@ -120,5 +130,6 @@ func HandleLiveOvertimeShootout(gs *GameState, broadcastChannel chan<- structs.P
 				}
 			}
 		}
+		isRepeat = true
 	}
 }
