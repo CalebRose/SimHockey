@@ -331,7 +331,7 @@ func (ts *Timestamp) CanRunAIFunctionsForTransferPortal() bool {
 }
 
 func (ts *Timestamp) CanRunAIFunctionsForCollegeRecruiting() bool {
-	return (!ts.IsOffSeason && !ts.CollegeSeasonOver && !ts.IsPreseason) || (ts.Phase > 13 && ts.Phase < 34)
+	return (!ts.IsOffSeason && !ts.CollegeSeasonOver && !ts.IsPreseason) || (ts.Phase > 12 && ts.Phase < 34)
 }
 
 func (ts *Timestamp) IsCollegeSeasonActive() bool {
