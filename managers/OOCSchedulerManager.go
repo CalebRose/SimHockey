@@ -814,6 +814,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 				opponent := availableTeams[opponentIndex]
 
 				homeTeam, awayTeam := chooseHomeAway(team, opponent, isUserTeam, homeGamesByTeam, awayGamesByTeam, matchupHistory)
+				arena := arenaMap[uint(homeTeam.ArenaID)]
 
 				// Create match
 				match := structs.CollegeGame{
@@ -825,10 +826,10 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 						HomeTeamID:    homeTeam.ID,
 						HomeTeam:      homeTeam.Abbreviation,
 						HomeTeamCoach: homeTeam.Coach,
-						ArenaID:       uint(homeTeam.ArenaID),
-						Arena:         homeTeam.Arena,
-						City:          homeTeam.City,
-						State:         homeTeam.State,
+						ArenaID:       arena.ID,
+						Arena:         arena.Name,
+						City:          arena.City,
+						State:         arena.State,
 						AwayTeamID:    awayTeam.ID,
 						AwayTeam:      awayTeam.Abbreviation,
 						AwayTeamCoach: awayTeam.Coach,
@@ -914,6 +915,7 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 				opponent := cleanupAvailable[opponentIndex]
 
 				homeTeam, awayTeam := chooseHomeAway(team, opponent, isUserTeam, homeGamesByTeam, awayGamesByTeam, matchupHistory)
+				arena := arenaMap[uint(homeTeam.ArenaID)]
 
 				game := structs.CollegeGame{
 					BaseGame: structs.BaseGame{
@@ -924,9 +926,10 @@ func attemptGenerateOOCSchedule(ts structs.Timestamp, seasonID string, collegeTe
 						HomeTeamID:    homeTeam.ID,
 						HomeTeam:      homeTeam.Abbreviation,
 						HomeTeamCoach: homeTeam.Coach,
-						Arena:         homeTeam.Arena,
-						City:          homeTeam.City,
-						State:         homeTeam.State,
+						ArenaID:       arena.ID,
+						Arena:         arena.Name,
+						City:          arena.City,
+						State:         arena.State,
 						AwayTeamID:    awayTeam.ID,
 						AwayTeam:      awayTeam.Abbreviation,
 						AwayTeamCoach: awayTeam.Coach,
