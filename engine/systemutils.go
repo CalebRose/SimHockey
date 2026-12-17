@@ -218,7 +218,7 @@ func defendingEffectiveIntensity(gs *GameState) uint8 {
 
 func zonePenaltyWeight(gs *GameState) float64 {
 	defInt := defendingEffectiveIntensity(gs)
-	weight := 0.25
+	weight := 0.20
 	if defInt > 5 {
 		weight += float64(defInt-5) * 0.06
 	}
