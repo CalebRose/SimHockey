@@ -363,6 +363,7 @@ type ProfessionalPlayerSeasonStats struct {
 
 func (s *ProfessionalPlayerSeasonStats) AddStatsToSeasonRecord(stat BasePlayerStats, isHomeTeam, homeTeamWon, isOvertime bool) {
 	s.StatType = 1
+	s.GamesPlayed++
 	if stat.StartedGame {
 		s.GamesStarted++
 	}
@@ -374,9 +375,6 @@ func (s *ProfessionalPlayerSeasonStats) AddStatsToSeasonRecord(stat BasePlayerSt
 			s.OvertimeLosses += 1
 		} else {
 			s.GoalieLosses += 1
-		}
-		if s.GoalsAgainst == 0 {
-			s.Shutouts += 1
 		}
 	}
 	// accumulate player counts
