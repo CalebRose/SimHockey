@@ -984,6 +984,10 @@ func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckC
 	}
 	puckLocation := GetPuckLocationAfterMiss(shootingTeamID, gs.HomeTeamID)
 	reboundPlayerList := getSystemAwareReboundPlayers(gs, puckLocation)
+	recoveryTeamID := uint(0)
+	if outcomeID == InAccurateShotID {
+		recoveryTeamID = getDefendingTeamID(shootingTeamID, gs.HomeTeamID, gs.AwayTeamID)
+	}
 
 	// Check if this should be a puck battle scenario
 	// Rebounds are prime candidates for battles, especially in goal areas
@@ -1001,7 +1005,7 @@ func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckC
 	if shouldBeBattle && len(reboundPlayerList) >= 2 {
 		// Multiple players converge on loose puck - trigger battle
 		gs.PuckState = PuckStateLoose
-		handlePuckBattle(gs, reboundPlayerList)
+		handlePuckBattleWithRecoveryBonus(gs, reboundPlayerList, recoveryTeamID)
 		// Record the rebound event but note it became contested
 		puckCarrierIDForRecord := uint(0)
 		if gs.PuckCarrier != nil {
@@ -1012,7 +1016,7 @@ func HandleReboundAfterShot(gs *GameState, eventID uint8, outcomeID uint8, puckC
 	}
 
 	// Normal rebound resolution
-	reboundCheck := reboundCheck(gs, reboundPlayerList, puckLocation)
+	reboundCheck := reboundCheck(gs, reboundPlayerList, puckLocation, recoveryTeamID)
 	reboundingPlayer, found := findPlayerByID(reboundPlayerList, reboundCheck)
 	if !found || reboundingPlayer.ID == 0 {
 		fmt.Printf("ERROR: Could not find rebounding player with ID %d\n", reboundCheck)
@@ -1045,13 +1049,13 @@ func shotCounterChance(defender *GamePlayer, pressure int) float64 {
 
 func zeroPassShotScoringPenalty(streak uint) float64 {
 	if streak >= 8 {
-		return 1.5
+		return 2.5
 	}
 	if streak >= 5 {
-		return 1
+		return 1.75
 	}
 	if streak >= 2 {
-		return 0.5
+		return 1
 	}
 	return 0
 }
@@ -1557,6 +1561,10 @@ func RecordPlay(gs *GameState, eventID, outcomeID, nextZoneID, injuryID, injuryT
 
 // handlePuckBattle manages contested puck scenarios between multiple players
 func handlePuckBattle(gs *GameState, contestedPlayers []*GamePlayer) {
+	handlePuckBattleWithRecoveryBonus(gs, contestedPlayers, 0)
+}
+
+func handlePuckBattleWithRecoveryBonus(gs *GameState, contestedPlayers []*GamePlayer, recoveryTeamID uint) {
 	if len(contestedPlayers) < 2 {
 		// Not enough players for a battle, default to first player
 		if len(contestedPlayers) == 1 {
@@ -1574,6 +1582,9 @@ func handlePuckBattle(gs *GameState, contestedPlayers []*GamePlayer) {
 
 	for _, player := range contestedPlayers {
 		weight := calculatePuckBattleWeight(gs, player)
+		if recoveryTeamID != 0 && uint(player.TeamID) == recoveryTeamID {
+			weight *= missedShotDefenseRecoveryMultiplier
+		}
 		playerWeights = append(playerWeights, PlayerWeight{
 			PlayerID: player.ID,
 			Weight:   weight,

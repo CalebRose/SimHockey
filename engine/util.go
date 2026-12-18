@@ -7,16 +7,20 @@ import (
 	util "github.com/CalebRose/SimHockey/_util"
 )
 
+const missedShotDefenseRecoveryMultiplier = 1.5
+
 // CalculateShot compares shot power and the shot bonus against the goalie.
 func CalculateShot(shotModifier, shotBonus, goaltendingModifier, goalieModifier, baseCheck float64) bool {
 	max := 20.0
 	min := 1.0
 
-	adjustedShotScore := calculateModifier(shotModifier+shotBonus, ScaleFactor)
+	adjustedShotScore := calculateModifier(shotModifier, ScaleFactor)
 	combinedGoalieModifiers := goaltendingModifier + goalieModifier
 	adjustedGoalieScore := calculateModifier(combinedGoalieModifiers, ScaleFactor)
+	// Compare shot power to the average of the goalie's two attributes.
+	skillGapBonus := 0.25 * (shotModifier - combinedGoalieModifiers/2)
 
-	num := util.GenerateFloatFromRange(min, max) + adjustedShotScore
+	num := util.GenerateFloatFromRange(min, max) + adjustedShotScore + shotBonus + skillGapBonus
 	return num > (baseCheck + adjustedGoalieScore)
 }
 
@@ -46,7 +50,7 @@ func shotBlockChance(shotblockModifier float64, previousZeroPassShots uint) floa
 	adjShotBlock := calculateModifier(shotblockModifier, ScaleFactor)
 	// The uniform block roll spans 19 units, from 1 inclusive to 20 exclusive.
 	baseChance := max(0, min(1, (20-ToughReq+adjShotBlock)/19))
-	streakBonus := float64(min(previousZeroPassShots, 4)) * 0.04
+	streakBonus := float64(min(previousZeroPassShots, 5)) * 0.05
 	return min(1, baseChance+streakBonus)
 }
 
@@ -98,7 +102,7 @@ func PassPuckToPlayer(gs *GameState, players []*GamePlayer, CurrentZone string) 
 	return selectPlayerIDByWeights(totalWeight, faceoffWeights)
 }
 
-func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string) uint {
+func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string, recoveryTeamID uint) uint {
 	// Apply modest home ice advantage during rebound weight calculation
 	for _, p := range players {
 		if uint(p.TeamID) == gs.HomeTeamID {
@@ -107,6 +111,14 @@ func reboundCheck(gs *GameState, players []*GamePlayer, CurrentZone string) uint
 	}
 
 	reboundWeights, totalWeight := getPlayerWeightsWithSystems(gs, false, players, 0, CurrentZone, Rebound)
+	for i := range reboundWeights {
+		player, found := findPlayerByID(players, reboundWeights[i].PlayerID)
+		if recoveryTeamID != 0 && found && uint(player.TeamID) == recoveryTeamID {
+			bonus := reboundWeights[i].Weight * (missedShotDefenseRecoveryMultiplier - 1)
+			reboundWeights[i].Weight += bonus
+			totalWeight += bonus
+		}
+	}
 
 	// Restore original values
 	for _, p := range players {
