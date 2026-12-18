@@ -54,7 +54,7 @@ func CollegeProgressionMain() {
 
 				stats := gameStatMap[player.ID]
 				player = ProgressCollegePlayer(player, SeasonID, stats, false)
-				willDeclare := (player.Year > 4 && !player.IsRedshirt) || (player.Year > 5 && player.IsRedshirt)
+				willDeclare := (player.Year > 5)
 				if willDeclare && player.DraftedTeamID > 0 {
 					historicRecord := structs.HistoricCollegePlayer{CollegePlayer: player}
 					historicRecords = append(historicRecords, historicRecord)
@@ -218,7 +218,7 @@ func CollegeProgressionMain() {
 
 		stats := gameStatMap[player.ID]
 		player = ProgressCollegePlayer(player, SeasonID, stats, false)
-		willDeclare := (player.Year > 4 && !player.IsRedshirt) || (player.Year > 5 && player.IsRedshirt)
+		willDeclare := player.Year > 5
 		isCanadian := player.Country == util.Canada && (willDeclare && player.Age > 24) // Phase out really old Canadian players
 		isOther := player.Country != util.Canada && willDeclare && player.Age > 21
 		if (isCanadian || isOther) && player.DraftedTeamID > 0 {
