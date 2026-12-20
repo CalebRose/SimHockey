@@ -145,7 +145,7 @@ func TestZeroPassStreakCountsAllShotOutcomes(t *testing.T) {
 				gs.AwayStrategy.Forwards[0].Players = []*GamePlayer{{
 					ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, InjuryRating: 255}, ShotblockingMod: -0.99,
 				}}
-				gs.AwayStrategy.Goalies[0].Players[0].StrengthMod = 1e9
+				gs.AwayStrategy.Goalies[0].Players[0].StrengthMod = 1e12
 			}
 			HandleShot(&gs, true)
 			shot := gs.ShotTelemetry.Shots[0]
@@ -778,6 +778,132 @@ func TestShootoutAccuracyRemainsUnchanged(t *testing.T) {
 	}
 }
 
+func TestShotSkillAndFlatBonuses(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, tc := range []struct {
+		name                    string
+		power, goalie, bonus    float64
+		expectedThresholdChange float64
+	}{
+		{"equal skill", 7, 7, 0, 0},
+		{"power play", 7, 7, 0.85, 0.85},
+		{"penalty kill", 7, 7, -0.75, -0.75},
+		{"better shooter", 8, 7, 0, 0.25},
+		{"better goalie", 7, 8, 0, -0.25},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			threshold := CollegeBaseShot + calculateModifier(2*tc.goalie, ScaleFactor) -
+				calculateModifier(tc.power, ScaleFactor) - tc.expectedThresholdChange
+			goals, saves := 0, 0
+			for seed := int64(1); seed <= 1024; seed++ {
+				roll := 1 + 19*rand.New(rand.NewSource(seed)).Float64()
+				rand.Seed(seed)
+				got := CalculateShot(tc.power, tc.bonus, tc.goalie, tc.goalie, CollegeBaseShot)
+				if got != (roll > threshold) {
+					t.Fatalf("seed %d roll %v: goal = %t, threshold %v", seed, roll, got, threshold)
+				}
+				if got {
+					goals++
+				} else {
+					saves++
+				}
+			}
+			if goals == 0 || saves == 0 {
+				t.Fatalf("expected goals and saves, got %d goals and %d saves", goals, saves)
+			}
+		})
+	}
+}
+
+func TestMissedShotFavorsDefensiveRecovery(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	for _, homeShooter := range []bool{true, false} {
+		t.Run(fmt.Sprintf("home-shooter=%t", homeShooter), func(t *testing.T) {
+			newGame := func() GameState {
+				gs := shotTelemetryFixture(false)
+				shooterTeam, defenderTeam := uint16(1), uint16(2)
+				if !homeShooter {
+					shooterTeam, defenderTeam = 2, 1
+					gs.PuckLocation = HomeGoal
+				}
+				shooter := &GamePlayer{ID: 11, BasePlayer: structs.BasePlayer{TeamID: shooterTeam}, AgilityMod: 1, StrengthMod: 1}
+				defender := &GamePlayer{ID: 22, BasePlayer: structs.BasePlayer{TeamID: defenderTeam}, AgilityMod: 1, StrengthMod: 1}
+				gs.PuckCarrier, gs.PossessingTeam = shooter, uint(shooterTeam)
+				shootingPlaybook, defendingPlaybook := &gs.HomeStrategy, &gs.AwayStrategy
+				if !homeShooter {
+					shootingPlaybook, defendingPlaybook = &gs.AwayStrategy, &gs.HomeStrategy
+				}
+				shootingPlaybook.Forwards[0].Players = []*GamePlayer{shooter}
+				defendingPlaybook.Forwards[0].Players = []*GamePlayer{defender}
+				return gs
+			}
+
+			type counts struct{ total, baselineDefense, missedDefense int }
+			results := map[bool]*counts{false: {}, true: {}}
+			for seed := int64(1); seed <= 3000; seed++ {
+				baseline, missed := newGame(), newGame()
+				rand.Seed(seed)
+				basePlayer := HandleReboundAfterShot(&baseline, SlapshotCheckID, GoalieSaveID, 11, 21)
+				rand.Seed(seed)
+				missPlayer := HandleReboundAfterShot(&missed, SlapshotCheckID, InAccurateShotID, 11, 21)
+				if basePlayer == nil || missPlayer == nil {
+					t.Fatal("rebound recovery was unresolved")
+				}
+				battle := missed.Collector.PlayByPlays[len(missed.Collector.PlayByPlays)-1].Outcome == PuckScrambleID
+				c := results[battle]
+				c.total++
+				shooterTeam := uint16(1)
+				if !homeShooter {
+					shooterTeam = 2
+				}
+				if basePlayer.TeamID != shooterTeam {
+					c.baselineDefense++
+				}
+				if missPlayer.TeamID != shooterTeam {
+					c.missedDefense++
+				}
+			}
+			for battle, c := range results {
+				if c.total < 100 || float64(c.missedDefense-c.baselineDefense)/float64(c.total) < 0.06 {
+					t.Errorf("battle=%t: insufficient defensive recovery increase: %+v", battle, c)
+				}
+			}
+		})
+	}
+}
+
+func TestPowerPlayAndShorthandedShotBonuses(t *testing.T) {
+	t.Setenv("GODEBUG", "randseednop=0")
+	goals := [3]int{}
+	for seed := int64(1); seed <= 1024; seed++ {
+		for i, powerPlayTeam := range []uint{0, 1, 2} {
+			gs := shotTelemetryFixture(true)
+			gs.IsPowerPlay, gs.PowerPlayTeamID = powerPlayTeam != 0, powerPlayTeam
+			gs.Momentum, gs.ConsecutivePasses = initialMomentum, 0
+			gs.PuckCarrier.CloseShotPowerMod = 7
+			goalie := gs.AwayStrategy.Goalies[0].Players[0]
+			goalie.GoalkeepingMod, goalie.StrengthMod, goalie.InjuryRating = 7, 7, 255
+			gs.AwayStrategy.Forwards[0].Players = []*GamePlayer{{
+				ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, InjuryRating: 255},
+				ShotblockingMod: -0.99,
+			}}
+			rand.Seed(seed)
+			HandleShot(&gs, true)
+			shot := gs.ShotTelemetry.Shots[0]
+			wantBonus := []float64{0, 0.85, -0.75}[i]
+			if !shot.ShotQualityChecked || shot.ShotBonus != wantBonus {
+				t.Fatalf("seed %d power-play team %d: unexpected shot telemetry %+v", seed, powerPlayTeam, shot)
+			}
+			if shot.Outcome == "goal" {
+				goals[i]++
+			}
+		}
+	}
+	if goals[1]-goals[0] < 25 || goals[0]-goals[2] < 25 {
+		t.Fatalf("power play and shorthanded scoring effects too small: %v", goals)
+	}
+}
+
 func TestRegularShotScoringThresholds(t *testing.T) {
 	t.Setenv("GODEBUG", "randseednop=0")
 	for _, tc := range []struct {
@@ -839,7 +965,7 @@ func TestShotTelemetrySaved(t *testing.T) {
 		ID: 22, BasePlayer: structs.BasePlayer{TeamID: 2, InjuryRating: 255},
 		ShotblockingMod: -0.99,
 	}}
-	gs.AwayStrategy.Goalies[0].Players[0].StrengthMod = 1e9
+	gs.AwayStrategy.Goalies[0].Players[0].StrengthMod = 1e12
 	HandleShot(&gs, true)
 	if len(gs.ShotTelemetry.Shots) != 1 {
 		t.Fatalf("got %d telemetry rows, want 1", len(gs.ShotTelemetry.Shots))
