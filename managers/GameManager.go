@@ -2178,7 +2178,7 @@ func GetLiveGamesHubData(isCollege bool, reqSeason string, reqWeek string, reqTi
 		chlTeamMap := MakeCollegeTeamMap(allCollegeTeams)
 
 		for _, g := range games {
-			if g.IsRevealed {
+			if g.IsRevealed || g.IsPreseason != ts.IsPreseason {
 				continue
 			}
 			if reqTimeslot != "" && reqTimeslot != "undefined" {
@@ -2227,7 +2227,7 @@ func GetLiveGamesHubData(isCollege bool, reqSeason string, reqWeek string, reqTi
 		phlTeamMap := MakeProTeamMap(allProTeams)
 
 		for _, g := range games {
-			if g.IsRevealed {
+			if g.IsRevealed || g.IsPreseason != ts.IsPreseason {
 				continue
 			}
 			if reqTimeslot != "" && reqTimeslot != "undefined" {
@@ -2293,6 +2293,9 @@ func GetBulkPlayByPlayData(isCollege bool, reqSeason string, reqWeek string, req
 		collegeTeamMap := GetCollegeTeamMap()
 
 		for _, g := range games {
+			if g.IsPreseason != ts.IsPreseason {
+				continue
+			}
 			if reqTimeslot != "" && reqTimeslot != "undefined" && g.GameDay != reqTimeslot {
 				continue
 			}
@@ -2371,6 +2374,9 @@ func GetBulkPlayByPlayData(isCollege bool, reqSeason string, reqWeek string, req
 		proTeamMap := GetProTeamMap()
 
 		for _, g := range games {
+			if g.IsPreseason != ts.IsPreseason {
+				continue
+			}
 			if reqTimeslot != "" && reqTimeslot != "undefined" && g.GameDay != reqTimeslot {
 				continue
 			}
