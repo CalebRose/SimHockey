@@ -175,16 +175,16 @@ func SendScholarshipToRecruit(dto structs.UpdateRecruitProfileDto) (structs.Recr
 
 	teamProfile := repository.FindTeamRecruitingProfile(strconv.Itoa(dto.ProfileID), false, false)
 
-	if teamProfile.ScholarshipsAvailable == 0 {
-		log.Panicln("\nTeamId: " + strconv.Itoa(dto.ProfileID) + " does not have any availabe scholarships")
-	}
-
 	crootProfile := repository.FindRecruitPlayerProfileRecord(
 		strconv.Itoa(dto.RecruitID),
 		strconv.Itoa(dto.ProfileID),
 	)
 
 	if !crootProfile.Scholarship && !crootProfile.ScholarshipRevoked {
+		if teamProfile.ScholarshipsAvailable == 0 {
+			log.Panicln("\nTeamId: " + strconv.Itoa(dto.ProfileID) + " does not have any availabe scholarships")
+			return crootProfile, teamProfile
+		}
 		teamProfile.SubtractScholarshipsAvailable()
 		crootProfile.ToggleScholarship(true, false)
 	} else {
